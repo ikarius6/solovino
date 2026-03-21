@@ -54,6 +54,14 @@ export interface SearchResult {
   snippet: string;
 }
 
+// ─── File Processing Types ────────────────────────────────────
+
+export interface ProcessedFile {
+  filename: string;
+  content: string;
+  tokens: number;
+}
+
 // ─── Service Types ─────────────────────────────────────────────
 
 export interface KeySlot {

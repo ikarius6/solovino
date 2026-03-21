@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import { v4 as uuidv4 } from 'uuid';
+import multer from 'multer';
 import { ChatService } from '../services/chat.service.js';
+import { FileProcessorService } from '../services/file-processor.service.js';
 import { ConversationRepository } from '../database/repositories/conversation.repository.js';
 import { MessageRepository } from '../database/repositories/message.repository.js';
 import { KeyManager } from '../services/key-manager.service.js';
@@ -18,6 +20,17 @@ export function createChatRouter(): Router {
   const messageRepo = new MessageRepository(db);
   const keyManager = new KeyManager(config.groqApiKeys);
   const chatService = new ChatService(conversationRepo, messageRepo, keyManager);
+  const fileProcessor = new FileProcessorService();
+
+  // Multer config: memory storage, max 10 files, 500KB each, 2MB total
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: 512 * 1024,  // 500 KB per file
+      files: 10,
+      fieldSize: 1024 * 1024, // 1 MB for text fields
+    },
+  });
 
   // Helper: extract session ID from request header
   function getSessionId(req: Request): string {
@@ -25,8 +38,8 @@ export function createChatRouter(): Router {
   }
 
   // ─── POST /api/chat ─────────────────────────────────────────
-  // Streams a chat response via Server-Sent Events
-  router.post('/chat', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  // Streams a chat response via Server-Sent Events (supports multipart file uploads)
+  router.post('/chat', upload.array('files', 10), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const sessionId = getSessionId(req);
       const { conversationId, message } = req.body as ChatRequest;
@@ -51,6 +64,12 @@ export function createChatRouter(): Router {
         return;
       }
 
+      // Process uploaded files (if any)
+      const uploadedFiles = (req.files as Express.Multer.File[]) || [];
+      const processedFiles = uploadedFiles.length > 0
+        ? await fileProcessor.processFiles(uploadedFiles)
+        : undefined;
+
       // Set SSE headers
       res.setHeader('Content-Type', 'text/event-stream');
       res.setHeader('Cache-Control', 'no-cache');
@@ -59,7 +78,7 @@ export function createChatRouter(): Router {
       res.flushHeaders();
 
       // Stream chunks as SSE events
-      const stream = chatService.streamChat(conversationId, message);
+      const stream = chatService.streamChat(conversationId, message, processedFiles);
 
       for await (const chunk of stream) {
         // Detect status events (e.g. "Buscando en internet...")

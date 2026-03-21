@@ -23,16 +23,36 @@ function sessionHeaders(): Record<string, string> {
 
 /**
  * Sends a chat message and returns a ReadableStream reader for SSE chunks.
+ * When files are provided, uses multipart/form-data; otherwise uses JSON.
  */
 export async function sendChatMessage(
   conversationId: string,
   message: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  files?: File[],
 ): Promise<ReadableStreamDefaultReader<Uint8Array>> {
+  let headers: Record<string, string>;
+  let body: BodyInit;
+
+  if (files && files.length > 0) {
+    // Multipart — let browser set Content-Type with boundary
+    headers = { 'X-Session-Id': getSessionId() };
+    const formData = new FormData();
+    formData.append('conversationId', conversationId);
+    formData.append('message', message);
+    for (const file of files) {
+      formData.append('files', file);
+    }
+    body = formData;
+  } else {
+    headers = sessionHeaders();
+    body = JSON.stringify({ conversationId, message });
+  }
+
   const response = await fetch('/api/chat', {
     method: 'POST',
-    headers: sessionHeaders(),
-    body: JSON.stringify({ conversationId, message }),
+    headers,
+    body,
     signal,
   });
 

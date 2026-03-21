@@ -8,7 +8,7 @@ interface ChatWindowProps {
   messages: Message[];
   isStreaming: boolean;
   searchStatus: string | null;
-  onSend: (message: string) => void;
+  onSend: (message: string, files?: File[]) => void;
   onToggleSidebar?: () => void;
 }
 

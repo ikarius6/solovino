@@ -7,7 +7,7 @@ import { KeyManager } from './key-manager.service.js';
 import { WebSearchService } from './web-search.service.js';
 import { estimateMessagesTokens, estimateTokens } from './token-counter.service.js';
 import { chatTools } from '../tools/definitions.js';
-import type { Message, SearchResult } from '../types/index.js';
+import type { Message, ProcessedFile, SearchResult } from '../types/index.js';
 
 const MAX_RETRIES = 3;
 const KEEP_RECENT_MESSAGES = 5;
@@ -31,22 +31,39 @@ export class ChatService {
    * Handles context compaction when token threshold is exceeded.
    * Returns an async iterable of string chunks.
    */
-  async *streamChat(conversationId: string, userMessage: string): AsyncGenerator<string> {
+  async *streamChat(conversationId: string, userMessage: string, files?: ProcessedFile[]): AsyncGenerator<string> {
     // 1. Ensure conversation exists
     let conversation = this.conversationRepo.getById(conversationId);
     if (!conversation) {
       conversation = this.conversationRepo.create(conversationId);
     }
 
-    // 2. Save the user message
-    this.messageRepo.create(conversationId, 'user', userMessage);
+    // 2. Build the message to save (with file attachment note) and the full prompt version (with file contents)
+    let savedMessage = userMessage;
+    let promptMessage = userMessage;
 
-    // 3. Load full history
+    if (files && files.length > 0) {
+      const fileNames = files.map(f => f.filename).join(', ');
+      savedMessage = `${userMessage}\n\n[Archivos adjuntos: ${fileNames}]`;
+
+      const fileBlocks = files
+        .map(f => `--- archivo: ${f.filename} ---\n${f.content}\n--- fin archivo ---`)
+        .join('\n\n');
+
+      promptMessage =
+        `El usuario ha adjuntado los siguientes archivos como contexto:\n\n${fileBlocks}\n\nMensaje del usuario:\n${userMessage}`;
+    }
+
+    // 3. Save the user message (trimmed version without full file contents)
+    this.messageRepo.create(conversationId, 'user', savedMessage);
+
+    // 4. Load full history
     let messages = this.messageRepo.getByConversation(conversationId);
     let summary = conversation.summary;
 
-    // 4. Check if compaction is needed
-    const currentTokens = estimateMessagesTokens(messages) + estimateTokens(summary);
+    // 5. Check if compaction is needed
+    const fileTokens = files ? files.reduce((sum, f) => sum + f.tokens, 0) : 0;
+    const currentTokens = estimateMessagesTokens(messages) + estimateTokens(summary) + fileTokens;
     if (currentTokens > config.tokenThreshold) {
       console.log(
         `[ChatService] Compaction triggered for ${conversationId} ` +
@@ -58,25 +75,46 @@ export class ChatService {
       messages = this.messageRepo.getRecent(conversationId, KEEP_RECENT_MESSAGES);
     }
 
-    // 5. Build the prompt
+    // 6. Check that files + history fit the context window
+    if (files && files.length > 0) {
+      const totalTokens = estimateMessagesTokens(messages) + estimateTokens(summary) + fileTokens;
+      if (totalTokens > config.contextWindow) {
+        yield JSON.stringify({
+          type: 'status',
+          content: 'Los archivos adjuntos son demasiado grandes para el contexto disponible. Intenta con archivos más pequeños o menos archivos.',
+        });
+        return;
+      }
+    }
+
+    // 7. Build the prompt
     const searchHint = this.webSearch.isAvailable
       ? '\nTienes acceso a una herramienta de búsqueda web. Úsala cuando el usuario pregunte sobre eventos recientes, noticias, precios actuales, clima, resultados deportivos, o cualquier tema donde tus datos de entrenamiento podrían estar desactualizados.'
       : '';
 
+    const fileHint = (files && files.length > 0)
+      ? '\nEl usuario puede adjuntar archivos de texto o código como contexto. Cuando recibas archivos, analiza su contenido y responde las preguntas del usuario sobre ellos.'
+      : '';
+
     const basePrompt = 'Eres Solovino, un asistente útil y amigable. Siempre respondes en español.';
     const systemPrompt = summary
-      ? `${basePrompt}${searchHint}\n\nContexto de nuestra conversación anterior:\n\n${summary}`
-      : `${basePrompt}${searchHint}`;
+      ? `${basePrompt}${searchHint}${fileHint}\n\nContexto de nuestra conversación anterior:\n\n${summary}`
+      : `${basePrompt}${searchHint}${fileHint}`;
+
+    // Replace the last user message content with the prompt version that includes file contents
+    const historyMessages = messages.map((m, i) => {
+      if (i === messages.length - 1 && m.role === 'user' && files && files.length > 0) {
+        return { role: m.role as 'user' | 'assistant', content: promptMessage };
+      }
+      return { role: m.role as 'user' | 'assistant', content: m.content };
+    });
 
     const promptMessages: GroqMessage[] = [
       { role: 'system', content: systemPrompt },
-      ...messages.map(m => ({
-        role: m.role as 'user' | 'assistant',
-        content: m.content,
-      })),
+      ...historyMessages,
     ];
 
-    // 6. Tool-calling loop: LLM may request web searches before responding
+    // 8. Tool-calling loop: LLM may request web searches before responding
     const collectedSources: SearchResult[] = [];
 
     for (let toolRound = 0; toolRound < MAX_TOOL_ROUNDS; toolRound++) {

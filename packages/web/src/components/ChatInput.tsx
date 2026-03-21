@@ -1,26 +1,64 @@
 import { useState, useRef, useCallback } from 'react';
 
+const ALLOWED_EXTENSIONS = [
+  '.ts', '.tsx', '.js', '.jsx', '.py', '.txt', '.md',
+  '.html', '.css', '.json', '.xml', '.yaml', '.yml',
+  '.csv', '.sql', '.sh', '.env', '.log', '.java',
+  '.c', '.cpp', '.h', '.rs', '.go', '.rb', '.php',
+  '.svelte', '.vue', '.toml', '.ini', '.cfg', '.conf',
+  '.pdf', '.docx',
+];
+
+const ACCEPT_STRING = ALLOWED_EXTENSIONS.join(',');
+const MAX_FILES = 10;
+const MAX_FILE_SIZE = 512 * 1024; // 500 KB
+
 interface ChatInputProps {
-  onSend: (message: string) => void;
+  onSend: (message: string, files?: File[]) => void;
   disabled: boolean;
 }
 
 export function ChatInput({ onSend, disabled }: ChatInputProps) {
   const [input, setInput] = useState('');
+  const [files, setFiles] = useState<File[]>([]);
+  const [dragOver, setDragOver] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const addFiles = useCallback((newFiles: FileList | File[]) => {
+    const incoming = Array.from(newFiles).filter(f => {
+      const ext = '.' + f.name.split('.').pop()?.toLowerCase();
+      if (!ALLOWED_EXTENSIONS.includes(ext)) return false;
+      if (f.size > MAX_FILE_SIZE) return false;
+      return true;
+    });
+    setFiles(prev => {
+      const combined = [...prev, ...incoming];
+      return combined.slice(0, MAX_FILES);
+    });
+  }, []);
+
+  const removeFile = useCallback((index: number) => {
+    setFiles(prev => prev.filter((_, i) => i !== index));
+  }, []);
 
   const handleSend = useCallback(() => {
     const trimmed = input.trim();
     if (!trimmed || disabled) return;
 
-    onSend(trimmed);
+    onSend(trimmed, files.length > 0 ? files : undefined);
     setInput('');
+    setFiles([]);
 
     // Reset textarea height
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
     }
-  }, [input, disabled, onSend]);
+    // Reset file input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }, [input, disabled, onSend, files]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -38,9 +76,82 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
   };
 
+  const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      addFiles(e.target.files);
+    }
+  }, [addFiles]);
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(true);
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+  }, []);
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    if (e.dataTransfer.files) {
+      addFiles(e.dataTransfer.files);
+    }
+  }, [addFiles]);
+
   return (
-    <div className="input-area">
+    <div
+      className={`input-area ${dragOver ? 'drag-over' : ''}`}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      {files.length > 0 && (
+        <div className="file-chips">
+          {files.map((f, i) => (
+            <span key={`${f.name}-${i}`} className="file-chip">
+              <svg className="file-chip-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+              <span className="file-chip-name">{f.name}</span>
+              <button
+                className="file-chip-remove"
+                onClick={() => removeFile(i)}
+                title="Remove file"
+                type="button"
+              >
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
       <div className="input-wrapper">
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          accept={ACCEPT_STRING}
+          onChange={handleFileChange}
+          className="file-input-hidden"
+          tabIndex={-1}
+        />
+        <button
+          className="attach-btn"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={disabled}
+          title="Attach files"
+          type="button"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+          </svg>
+        </button>
         <textarea
           ref={textareaRef}
           className="chat-input"

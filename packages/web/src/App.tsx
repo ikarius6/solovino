@@ -53,7 +53,7 @@ export default function App() {
   const activeIdRef = useRef(activeConversationId);
   activeIdRef.current = activeConversationId;
 
-  const handleSend = useCallback(async (content: string) => {
+  const handleSend = useCallback(async (content: string, files?: File[]) => {
     let conversationId = activeIdRef.current;
 
     // Auto-create conversation if none selected
@@ -70,7 +70,7 @@ export default function App() {
       }
     }
 
-    await sendMessage(conversationId!, content);
+    await sendMessage(conversationId!, content, files);
 
     // Refresh conversation list to update timestamps
     fetchConversations()

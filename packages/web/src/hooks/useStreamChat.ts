@@ -7,7 +7,7 @@ interface UseStreamChatReturn {
   status: StreamStatus;
   searchStatus: string | null;
   error: string | null;
-  sendMessage: (conversationId: string, content: string) => Promise<void>;
+  sendMessage: (conversationId: string, content: string, files?: File[]) => Promise<void>;
   cancelStream: () => void;
   setMessages: React.Dispatch<React.SetStateAction<Message[]>>;
 }
@@ -25,7 +25,7 @@ export function useStreamChat(): UseStreamChatReturn {
     setStatus('idle');
   }, []);
 
-  const sendMessage = useCallback(async (conversationId: string, content: string) => {
+  const sendMessage = useCallback(async (conversationId: string, content: string, files?: File[]) => {
     // Add user message optimistically
     const userMessage: Message = {
       id: `temp-${Date.now()}`,
@@ -57,7 +57,7 @@ export function useStreamChat(): UseStreamChatReturn {
     abortRef.current = controller;
 
     try {
-      const reader = await sendChatMessage(conversationId, content, controller.signal);
+      const reader = await sendChatMessage(conversationId, content, controller.signal, files);
       const decoder = new TextDecoder();
       let buffer = '';
 
