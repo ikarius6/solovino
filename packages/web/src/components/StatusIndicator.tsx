@@ -25,7 +25,7 @@ export function StatusIndicator({ isStreaming, searchStatus }: StatusIndicatorPr
             <span className="typing-dot" />
             <span className="typing-dot" />
           </div>
-          <span>Thinking...</span>
+          <span>Pensando...</span>
         </>
       )}
     </div>

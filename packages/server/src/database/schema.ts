@@ -36,5 +36,12 @@ export function runMigrations(db: Database.Database): void {
   // Create session index (after migration ensures column exists)
   db.exec("CREATE INDEX IF NOT EXISTS idx_conversations_session ON conversations(session_id)");
 
+  // Migration: add sources column to messages table
+  const msgColumns = db.prepare("PRAGMA table_info(messages)").all() as { name: string }[];
+  if (!msgColumns.some(c => c.name === 'sources')) {
+    db.exec("ALTER TABLE messages ADD COLUMN sources TEXT DEFAULT NULL");
+    console.log('[DB] Migrated: added sources column to messages');
+  }
+
   console.log('[DB] Schema migrations applied');
 }

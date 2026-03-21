@@ -157,7 +157,7 @@ export class ChatService {
       }
 
       // No tool calls — stream the final response and save it
-      yield* this.streamFinalResponse(conversationId, promptMessages, messages);
+      yield* this.streamFinalResponse(conversationId, promptMessages, messages, collectedSources);
       if (collectedSources.length > 0) {
         yield JSON.stringify({ type: 'sources', sources: collectedSources });
       }
@@ -165,7 +165,7 @@ export class ChatService {
     }
 
     // Fallback: if we exhausted tool rounds, stream without tools
-    yield* this.streamFinalResponse(conversationId, promptMessages, messages);
+    yield* this.streamFinalResponse(conversationId, promptMessages, messages, collectedSources);
     if (collectedSources.length > 0) {
       yield JSON.stringify({ type: 'sources', sources: collectedSources });
     }
@@ -230,6 +230,7 @@ export class ChatService {
     conversationId: string,
     promptMessages: GroqMessage[],
     historyMessages: Message[],
+    sources?: SearchResult[],
   ): AsyncGenerator<string> {
     let fullResponse = '';
 
@@ -251,8 +252,8 @@ export class ChatService {
           }
         }
 
-        // Save the complete assistant response
-        this.messageRepo.create(conversationId, 'assistant', fullResponse);
+        // Save the complete assistant response (with sources if any)
+        this.messageRepo.create(conversationId, 'assistant', fullResponse, sources && sources.length > 0 ? sources : undefined);
 
         // Update token estimate
         const newTotal = estimateMessagesTokens([

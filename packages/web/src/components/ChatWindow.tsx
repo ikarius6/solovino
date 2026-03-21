@@ -1,7 +1,6 @@
 import { useRef, useEffect } from 'react';
 import { MessageBubble } from './MessageBubble';
 import { ChatInput } from './ChatInput';
-import { StatusIndicator } from './StatusIndicator';
 import type { Message } from '../types';
 
 interface ChatWindowProps {
@@ -54,9 +53,9 @@ export function ChatWindow({ messages, isStreaming, searchStatus, onSend, onTogg
                 key={msg.id}
                 message={msg}
                 isStreaming={isStreaming && i === messages.length - 1}
+                searchStatus={isStreaming && i === messages.length - 1 ? searchStatus : null}
               />
             ))}
-            <StatusIndicator isStreaming={isStreaming} searchStatus={searchStatus} />
             <div ref={messagesEndRef} />
           </div>
         </div>

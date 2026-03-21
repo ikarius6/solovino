@@ -1,12 +1,14 @@
 import { Streamdown } from 'streamdown';
+import { StatusIndicator } from './StatusIndicator';
 import type { Message } from '../types';
 
 interface MessageBubbleProps {
   message: Message;
   isStreaming: boolean;
+  searchStatus?: string | null;
 }
 
-export function MessageBubble({ message, isStreaming }: MessageBubbleProps) {
+export function MessageBubble({ message, isStreaming, searchStatus }: MessageBubbleProps) {
   const isUser = message.role === 'user';
   const isActiveStream = isStreaming && !isUser;
 
@@ -25,9 +27,13 @@ export function MessageBubble({ message, isStreaming }: MessageBubbleProps) {
           <p>{message.content}</p>
         ) : (
           <>
-            <Streamdown isAnimating={isActiveStream} controls={{ table: false }}>
-              {message.content}
-            </Streamdown>
+            {isActiveStream && !message.content ? (
+              <StatusIndicator isStreaming={isStreaming} searchStatus={searchStatus ?? null} />
+            ) : (
+              <Streamdown isAnimating={isActiveStream} controls={{ table: false }}>
+                {message.content}
+              </Streamdown>
+            )}
             {message.sources && message.sources.length > 0 && (
               <div className="message-sources">
                 <div className="sources-label">
