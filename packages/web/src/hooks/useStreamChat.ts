@@ -85,6 +85,16 @@ export function useStreamChat(): UseStreamChatReturn {
                 setSearchStatus(parsed.status);
                 continue;
               }
+              if (parsed.sources) {
+                setMessages(prev =>
+                  prev.map(msg =>
+                    msg.id === assistantId
+                      ? { ...msg, sources: parsed.sources }
+                      : msg
+                  )
+                );
+                continue;
+              }
               if (parsed.content) {
                 setSearchStatus(null);
                 setMessages(prev => {

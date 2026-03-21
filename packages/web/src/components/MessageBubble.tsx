@@ -24,9 +24,40 @@ export function MessageBubble({ message, isStreaming }: MessageBubbleProps) {
         {isUser ? (
           <p>{message.content}</p>
         ) : (
-          <Streamdown isAnimating={isActiveStream} controls={{ table: false }}>
-            {message.content}
-          </Streamdown>
+          <>
+            <Streamdown isAnimating={isActiveStream} controls={{ table: false }}>
+              {message.content}
+            </Streamdown>
+            {message.sources && message.sources.length > 0 && (
+              <div className="message-sources">
+                <div className="sources-label">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="16" x2="12" y2="12" />
+                    <line x1="12" y1="8" x2="12.01" y2="8" />
+                  </svg>
+                  <span>Fuentes</span>
+                </div>
+                <div className="sources-list">
+                  {message.sources.map((source, i) => (
+                    <a
+                      key={i}
+                      href={source.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="source-chip"
+                      title={source.snippet}
+                    >
+                      <span className="source-chip-title">{source.title}</span>
+                      <span className="source-chip-domain">
+                        {new URL(source.url).hostname.replace('www.', '')}
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

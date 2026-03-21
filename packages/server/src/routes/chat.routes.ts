@@ -69,6 +69,10 @@ export function createChatRouter(): Router {
             res.write(`data: ${JSON.stringify({ status: parsed.content })}\n\n`);
             continue;
           }
+          if (parsed.type === 'sources') {
+            res.write(`data: ${JSON.stringify({ sources: parsed.sources })}\n\n`);
+            continue;
+          }
         } catch {
           // Not JSON — regular text chunk
         }

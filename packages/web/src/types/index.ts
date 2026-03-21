@@ -7,12 +7,19 @@ export interface Conversation {
   last_updated: string;
 }
 
+export interface Source {
+  title: string;
+  url: string;
+  snippet: string;
+}
+
 export interface Message {
   id: number | string;
   conversation_id: string;
   role: 'user' | 'assistant';
   content: string;
   created_at: string;
+  sources?: Source[];
 }
 
 export type StreamStatus = 'idle' | 'streaming' | 'error';

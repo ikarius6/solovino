@@ -7,7 +7,7 @@ import { KeyManager } from './key-manager.service.js';
 import { WebSearchService } from './web-search.service.js';
 import { estimateMessagesTokens, estimateTokens } from './token-counter.service.js';
 import { chatTools } from '../tools/definitions.js';
-import type { Message } from '../types/index.js';
+import type { Message, SearchResult } from '../types/index.js';
 
 const MAX_RETRIES = 3;
 const KEEP_RECENT_MESSAGES = 5;
@@ -77,6 +77,8 @@ export class ChatService {
     ];
 
     // 6. Tool-calling loop: LLM may request web searches before responding
+    const collectedSources: SearchResult[] = [];
+
     for (let toolRound = 0; toolRound < MAX_TOOL_ROUNDS; toolRound++) {
       const completion = await this.callGroq(promptMessages);
 
@@ -97,6 +99,9 @@ export class ChatService {
             const args = JSON.parse(toolCall.function.arguments);
             const results = await this.webSearch.search(args.query);
 
+            // Collect sources for the frontend
+            collectedSources.push(...results);
+
             const toolResultContent = results.length > 0
               ? results.map(r => `**${r.title}**\n${r.snippet}\nFuente: ${r.url}`).join('\n\n')
               : 'No se encontraron resultados relevantes.';
@@ -115,11 +120,17 @@ export class ChatService {
 
       // No tool calls — stream the final response and save it
       yield* this.streamFinalResponse(conversationId, promptMessages, messages);
+      if (collectedSources.length > 0) {
+        yield JSON.stringify({ type: 'sources', sources: collectedSources });
+      }
       return;
     }
 
     // Fallback: if we exhausted tool rounds, stream without tools
     yield* this.streamFinalResponse(conversationId, promptMessages, messages);
+    if (collectedSources.length > 0) {
+      yield JSON.stringify({ type: 'sources', sources: collectedSources });
+    }
   }
 
   /**
