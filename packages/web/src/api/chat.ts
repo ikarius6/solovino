@@ -115,3 +115,15 @@ export async function deleteConversation(id: string) {
   });
   if (!response.ok) throw new Error('Failed to delete conversation');
 }
+
+/**
+ * Checks if the backend server is reachable.
+ */
+export async function checkHealth(): Promise<boolean> {
+  try {
+    const response = await fetch('/health', { signal: AbortSignal.timeout(5000) });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}

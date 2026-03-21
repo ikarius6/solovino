@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { ChatWindow } from './components/ChatWindow';
 import { useStreamChat } from './hooks/useStreamChat';
+import { useTheme } from './hooks/useTheme';
 import { fetchConversations, createConversation, fetchMessages, deleteConversation } from './api/chat';
 import type { Conversation } from './types';
 
@@ -12,6 +13,7 @@ export default function App() {
   const [deletingChatId, setDeletingChatId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  const { theme, toggleTheme } = useTheme();
   const toggleSidebar = useCallback(() => setSidebarOpen(prev => !prev), []);
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
   const { messages, status, searchStatus, sendMessage, setMessages } = useStreamChat();
@@ -112,6 +114,8 @@ export default function App() {
         deletingId={deletingChatId}
         isOpen={sidebarOpen}
         onClose={closeSidebar}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
       <ChatWindow
         messages={messages}
