@@ -162,6 +162,22 @@ export class ChatService {
           this.keyManager.markAsRateLimited(key);
           continue;
         }
+        if (error?.status === 400 && (error?.error?.error?.code === 'tool_use_failed' || String(error?.message).includes('tool_use_failed'))) {
+          console.warn(`[ChatService] Tool use failed on attempt ${attempt + 1}, retrying without tools`);
+          try {
+            return await client.chat.completions.create({
+              model: config.chatModel,
+              messages,
+              stream: false,
+            });
+          } catch (retryError: any) {
+            if (retryError?.status === 429 || retryError?.error?.code === 'rate_limit_exceeded') {
+              this.keyManager.markAsRateLimited(key);
+              continue;
+            }
+            throw retryError;
+          }
+        }
         throw error;
       }
     }
