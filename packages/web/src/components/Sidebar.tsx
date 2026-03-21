@@ -8,11 +8,15 @@ interface SidebarProps {
   isCreating?: boolean;
   onDelete: (id: string) => void;
   deletingId?: string | null;
+  isOpen?: boolean;
+  onClose?: () => void;
 }
 
-export function Sidebar({ conversations, activeId, onSelect, onNewChat, isCreating, onDelete, deletingId }: SidebarProps) {
+export function Sidebar({ conversations, activeId, onSelect, onNewChat, isCreating, onDelete, deletingId, isOpen, onClose }: SidebarProps) {
   return (
-    <aside className="sidebar">
+    <>
+      {isOpen && <div className="sidebar-overlay" onClick={onClose} />}
+      <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
       <div className="sidebar-header">
         <span className="sidebar-logo">Solovino</span>
         <button className="new-chat-btn" onClick={onNewChat} disabled={isCreating} id="new-chat-button">
@@ -79,5 +83,6 @@ export function Sidebar({ conversations, activeId, onSelect, onNewChat, isCreati
         <span>Online</span>
       </div>
     </aside>
+    </>
   );
 }

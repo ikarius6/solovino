@@ -890,10 +890,63 @@ body {
   background: rgba(239, 68, 68, 0.08);
 }
 
+/* ─── Mobile Menu Button ─────────────────────────────────────── */
+.mobile-menu-btn {
+  display: none;
+}
+
+/* ─── Sidebar Overlay ────────────────────────────────────────── */
+.sidebar-overlay {
+  display: none;
+}
+
 /* ─── Responsive ─────────────────────────────────────────────── */
 @media (max-width: 768px) {
   .sidebar {
-    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100;
+    transform: translateX(-100%);
+    transition: transform var(--transition-base);
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  .sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .mobile-menu-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: var(--space-4);
+    left: var(--space-4);
+    z-index: 10;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+  }
+
+  .mobile-menu-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-accent);
+    border-color: rgba(217, 119, 6, 0.3);
   }
 
   .messages-list {
@@ -902,5 +955,9 @@ body {
 
   .input-area {
     padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+
+  .chat-header {
+    margin-top: var(--space-10);
   }
 }

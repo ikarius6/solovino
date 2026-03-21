@@ -10,6 +10,10 @@ export default function App() {
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [isCreatingChat, setIsCreatingChat] = useState(false);
   const [deletingChatId, setDeletingChatId] = useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const toggleSidebar = useCallback(() => setSidebarOpen(prev => !prev), []);
+  const closeSidebar = useCallback(() => setSidebarOpen(false), []);
   const { messages, status, searchStatus, sendMessage, setMessages } = useStreamChat();
 
   // Load conversations on mount
@@ -76,7 +80,8 @@ export default function App() {
 
   const handleSelectConversation = useCallback((id: string) => {
     setActiveConversationId(id);
-  }, []);
+    closeSidebar();
+  }, [closeSidebar]);
 
   const handleDeleteChat = useCallback(async (id: string) => {
     if (deletingChatId) return;
@@ -105,12 +110,15 @@ export default function App() {
         isCreating={isCreatingChat}
         onDelete={handleDeleteChat}
         deletingId={deletingChatId}
+        isOpen={sidebarOpen}
+        onClose={closeSidebar}
       />
       <ChatWindow
         messages={messages}
         isStreaming={status === 'streaming'}
         searchStatus={searchStatus}
         onSend={handleSend}
+        onToggleSidebar={toggleSidebar}
       />
     </div>
   );

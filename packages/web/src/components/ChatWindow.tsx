@@ -9,9 +9,10 @@ interface ChatWindowProps {
   isStreaming: boolean;
   searchStatus: string | null;
   onSend: (message: string) => void;
+  onToggleSidebar?: () => void;
 }
 
-export function ChatWindow({ messages, isStreaming, searchStatus, onSend }: ChatWindowProps) {
+export function ChatWindow({ messages, isStreaming, searchStatus, onSend, onToggleSidebar }: ChatWindowProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Auto-scroll to bottom on new messages
@@ -21,6 +22,13 @@ export function ChatWindow({ messages, isStreaming, searchStatus, onSend }: Chat
 
   return (
     <main className="chat-area">
+      <button className="mobile-menu-btn" onClick={onToggleSidebar} aria-label="Toggle sidebar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
       {messages.length > 0 && (
         <div className="chat-header">
           <span className="chat-header-title">
