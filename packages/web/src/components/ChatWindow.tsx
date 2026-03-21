@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useCallback } from 'react';
 import { MessageBubble } from './MessageBubble';
 import { ChatInput } from './ChatInput';
 import type { Message } from '../types';
@@ -11,12 +11,26 @@ interface ChatWindowProps {
   onToggleSidebar?: () => void;
 }
 
+const SCROLL_THRESHOLD = 150; // px from bottom to consider "near bottom"
+
 export function ChatWindow({ messages, isStreaming, searchStatus, onSend, onToggleSidebar }: ChatWindowProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isNearBottomRef = useRef(true);
 
-  // Auto-scroll to bottom on new messages
+  // Track whether the user is near the bottom of the scroll container
+  const handleScroll = useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    isNearBottomRef.current = distanceFromBottom <= SCROLL_THRESHOLD;
+  }, []);
+
+  // Auto-scroll only if user is near the bottom
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (isNearBottomRef.current) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
   }, [messages]);
 
   return (
@@ -46,7 +60,7 @@ export function ChatWindow({ messages, isStreaming, searchStatus, onSend, onTogg
           <p className="empty-state-hint">Presiona Enter para enviar</p>
         </div>
       ) : (
-        <div className="messages-container">
+        <div className="messages-container" ref={containerRef} onScroll={handleScroll}>
           <div className="messages-list">
             {messages.map((msg, i) => (
               <MessageBubble
