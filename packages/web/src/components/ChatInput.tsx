@@ -7,11 +7,15 @@ const ALLOWED_EXTENSIONS = [
   '.c', '.cpp', '.h', '.rs', '.go', '.rb', '.php',
   '.svelte', '.vue', '.toml', '.ini', '.cfg', '.conf',
   '.pdf', '.docx',
+  '.png', '.jpg', '.jpeg', '.gif', '.webp',
 ];
+
+const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.webp'];
 
 const ACCEPT_STRING = ALLOWED_EXTENSIONS.join(',');
 const MAX_FILES = 10;
-const MAX_FILE_SIZE = 512 * 1024; // 500 KB
+const MAX_FILE_SIZE_TEXT = 512 * 1024;   // 500 KB for text/docs
+const MAX_FILE_SIZE_IMAGE = 5 * 1024 * 1024; // 5 MB for images
 
 interface ChatInputProps {
   onSend: (message: string, files?: File[]) => void;
@@ -29,7 +33,8 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
     const incoming = Array.from(newFiles).filter(f => {
       const ext = '.' + f.name.split('.').pop()?.toLowerCase();
       if (!ALLOWED_EXTENSIONS.includes(ext)) return false;
-      if (f.size > MAX_FILE_SIZE) return false;
+      const maxSize = IMAGE_EXTENSIONS.includes(ext) ? MAX_FILE_SIZE_IMAGE : MAX_FILE_SIZE_TEXT;
+      if (f.size > maxSize) return false;
       return true;
     });
     setFiles(prev => {

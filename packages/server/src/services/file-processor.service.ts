@@ -12,7 +12,17 @@ const TEXT_EXTENSIONS = new Set([
 
 const DOCUMENT_EXTENSIONS = new Set(['.pdf', '.docx']);
 
-const ALL_ALLOWED = new Set([...TEXT_EXTENSIONS, ...DOCUMENT_EXTENSIONS]);
+const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp']);
+
+const IMAGE_MIME: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+};
+
+const ALL_ALLOWED = new Set([...TEXT_EXTENSIONS, ...DOCUMENT_EXTENSIONS, ...IMAGE_EXTENSIONS]);
 
 export class FileProcessorService {
   /**
@@ -27,6 +37,20 @@ export class FileProcessorService {
 
       if (!ALL_ALLOWED.has(ext)) {
         throw new Error(`Unsupported file type: ${ext} (${file.originalname})`);
+      }
+
+      if (IMAGE_EXTENSIONS.has(ext)) {
+        const mime = IMAGE_MIME[ext] || 'image/png';
+        const base64 = file.buffer.toString('base64');
+        results.push({
+          filename: file.originalname,
+          content: `[Imagen: ${file.originalname}]`,
+          tokens: 1,
+          isImage: true,
+          mimeType: mime,
+          base64DataUrl: `data:${mime};base64,${base64}`,
+        });
+        continue;
       }
 
       let content: string;

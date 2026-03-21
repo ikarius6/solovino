@@ -40,18 +40,44 @@ export class ChatService {
 
     // 2. Build the message to save (with file attachment note) and the full prompt version (with file contents)
     let savedMessage = userMessage;
-    let promptMessage = userMessage;
+    let promptMessage: string | Array<{ type: string; text?: string; image_url?: { url: string } }> = userMessage;
 
     if (files && files.length > 0) {
       const fileNames = files.map(f => f.filename).join(', ');
       savedMessage = `${userMessage}\n\n[Archivos adjuntos: ${fileNames}]`;
 
-      const fileBlocks = files
+      const textFiles = files.filter(f => !f.isImage);
+      const imageFiles = files.filter(f => f.isImage);
+
+      const fileBlocks = textFiles
         .map(f => `--- archivo: ${f.filename} ---\n${f.content}\n--- fin archivo ---`)
         .join('\n\n');
 
-      promptMessage =
-        `El usuario ha adjuntado los siguientes archivos como contexto:\n\n${fileBlocks}\n\nMensaje del usuario:\n${userMessage}`;
+      if (imageFiles.length > 0) {
+        // Build multimodal content array for vision
+        const contentParts: Array<{ type: string; text?: string; image_url?: { url: string } }> = [];
+
+        if (textFiles.length > 0) {
+          contentParts.push({
+            type: 'text',
+            text: `El usuario ha adjuntado los siguientes archivos como contexto:\n\n${fileBlocks}\n\nMensaje del usuario:\n${userMessage}`,
+          });
+        } else {
+          contentParts.push({ type: 'text', text: userMessage });
+        }
+
+        for (const img of imageFiles) {
+          contentParts.push({
+            type: 'image_url',
+            image_url: { url: img.base64DataUrl! },
+          });
+        }
+
+        promptMessage = contentParts as any;
+      } else {
+        promptMessage =
+          `El usuario ha adjuntado los siguientes archivos como contexto:\n\n${fileBlocks}\n\nMensaje del usuario:\n${userMessage}`;
+      }
     }
 
     // 3. Save the user message (trimmed version without full file contents)
@@ -102,9 +128,9 @@ export class ChatService {
       : `${basePrompt}${searchHint}${fileHint}`;
 
     // Replace the last user message content with the prompt version that includes file contents
-    const historyMessages = messages.map((m, i) => {
+    const historyMessages: GroqMessage[] = messages.map((m, i) => {
       if (i === messages.length - 1 && m.role === 'user' && files && files.length > 0) {
-        return { role: m.role as 'user' | 'assistant', content: promptMessage };
+        return { role: 'user' as const, content: promptMessage as any };
       }
       return { role: m.role as 'user' | 'assistant', content: m.content };
     });

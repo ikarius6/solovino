@@ -61,6 +61,9 @@ export interface ProcessedFile {
   filename: string;
   content: string;
   tokens: number;
+  isImage?: boolean;
+  mimeType?: string;
+  base64DataUrl?: string;
 }
 
 // ─── Service Types ─────────────────────────────────────────────

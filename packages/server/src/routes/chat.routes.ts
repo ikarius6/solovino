@@ -22,11 +22,11 @@ export function createChatRouter(): Router {
   const chatService = new ChatService(conversationRepo, messageRepo, keyManager);
   const fileProcessor = new FileProcessorService();
 
-  // Multer config: memory storage, max 10 files, 500KB each, 2MB total
+  // Multer config: memory storage, max 10 files, 5MB each (images need more), 2MB total for text fields
   const upload = multer({
     storage: multer.memoryStorage(),
     limits: {
-      fileSize: 512 * 1024,  // 500 KB per file
+      fileSize: 5 * 1024 * 1024,  // 5 MB per file (images)
       files: 10,
       fieldSize: 1024 * 1024, // 1 MB for text fields
     },
