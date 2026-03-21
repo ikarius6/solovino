@@ -43,6 +43,15 @@ export interface AppConfig {
   contextWindow: number;
   compactionModel: string;
   chatModel: string;
+  tavilyApiKey: string;
+}
+
+// ─── Search Types ───────────────────────────────────────────────
+
+export interface SearchResult {
+  title: string;
+  url: string;
+  snippet: string;
 }
 
 // ─── Service Types ─────────────────────────────────────────────

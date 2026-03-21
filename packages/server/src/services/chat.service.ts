@@ -1,20 +1,30 @@
-import type { ChatCompletionChunk } from 'groq-sdk/resources/chat/completions';
+import type { ChatCompletionChunk, ChatCompletionCreateParamsNonStreaming } from 'groq-sdk/resources/chat/completions';
+import type Groq from 'groq-sdk';
 import { config } from '../config.js';
 import { ConversationRepository } from '../database/repositories/conversation.repository.js';
 import { MessageRepository } from '../database/repositories/message.repository.js';
 import { KeyManager } from './key-manager.service.js';
+import { WebSearchService } from './web-search.service.js';
 import { estimateMessagesTokens, estimateTokens } from './token-counter.service.js';
+import { chatTools } from '../tools/definitions.js';
 import type { Message } from '../types/index.js';
 
 const MAX_RETRIES = 3;
 const KEEP_RECENT_MESSAGES = 5;
+const MAX_TOOL_ROUNDS = 3;
+
+type GroqMessage = Groq.Chat.ChatCompletionMessageParam;
 
 export class ChatService {
+  private webSearch: WebSearchService;
+
   constructor(
     private conversationRepo: ConversationRepository,
     private messageRepo: MessageRepository,
     private keyManager: KeyManager,
-  ) {}
+  ) {
+    this.webSearch = new WebSearchService();
+  }
 
   /**
    * Streams a chat response for the given conversation.
@@ -49,11 +59,16 @@ export class ChatService {
     }
 
     // 5. Build the prompt
-    const systemPrompt = summary
-      ? `Eres Solovino, un asistente útil y amigable. Siempre respondes en español. Aquí tienes el contexto de nuestra conversación anterior:\n\n${summary}`
-      : 'Eres Solovino, un asistente útil y amigable. Siempre respondes en español.';
+    const searchHint = this.webSearch.isAvailable
+      ? '\nTienes acceso a una herramienta de búsqueda web. Úsala cuando el usuario pregunte sobre eventos recientes, noticias, precios actuales, clima, resultados deportivos, o cualquier tema donde tus datos de entrenamiento podrían estar desactualizados.'
+      : '';
 
-    const promptMessages: { role: 'system' | 'user' | 'assistant'; content: string }[] = [
+    const basePrompt = 'Eres Solovino, un asistente útil y amigable. Siempre respondes en español.';
+    const systemPrompt = summary
+      ? `${basePrompt}${searchHint}\n\nContexto de nuestra conversación anterior:\n\n${summary}`
+      : `${basePrompt}${searchHint}`;
+
+    const promptMessages: GroqMessage[] = [
       { role: 'system', content: systemPrompt },
       ...messages.map(m => ({
         role: m.role as 'user' | 'assistant',
@@ -61,7 +76,96 @@ export class ChatService {
       })),
     ];
 
-    // 6. Stream chat completion with retry on rate limit
+    // 6. Tool-calling loop: LLM may request web searches before responding
+    for (let toolRound = 0; toolRound < MAX_TOOL_ROUNDS; toolRound++) {
+      const completion = await this.callGroq(promptMessages);
+
+      const choice = completion.choices[0];
+      if (!choice) throw new Error('No completion choice returned');
+
+      // If the model wants to call a tool
+      const toolCalls = choice.message.tool_calls;
+      if (toolCalls && toolCalls.length > 0) {
+        // Append the assistant message with tool_calls
+        promptMessages.push(choice.message as GroqMessage);
+
+        // Execute each tool call
+        for (const toolCall of toolCalls) {
+          if (toolCall.function.name === 'web_search') {
+            yield JSON.stringify({ type: 'status', content: 'Buscando en internet...' });
+
+            const args = JSON.parse(toolCall.function.arguments);
+            const results = await this.webSearch.search(args.query);
+
+            const toolResultContent = results.length > 0
+              ? results.map(r => `**${r.title}**\n${r.snippet}\nFuente: ${r.url}`).join('\n\n')
+              : 'No se encontraron resultados relevantes.';
+
+            promptMessages.push({
+              role: 'tool',
+              tool_call_id: toolCall.id,
+              content: toolResultContent,
+            });
+          }
+        }
+
+        // Continue loop — LLM will now generate a response using the search results
+        continue;
+      }
+
+      // No tool calls — stream the final response and save it
+      yield* this.streamFinalResponse(conversationId, promptMessages, messages);
+      return;
+    }
+
+    // Fallback: if we exhausted tool rounds, stream without tools
+    yield* this.streamFinalResponse(conversationId, promptMessages, messages);
+  }
+
+  /**
+   * Calls Groq (non-streaming) with tool definitions for the tool-calling decision step.
+   * Retries on rate limits.
+   */
+  private async callGroq(
+    messages: GroqMessage[],
+  ): Promise<Groq.Chat.ChatCompletion> {
+    for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+      const { client, key } = this.keyManager.getNextClient();
+
+      try {
+        const params: ChatCompletionCreateParamsNonStreaming = {
+          model: config.chatModel,
+          messages,
+          stream: false,
+        };
+
+        if (this.webSearch.isAvailable) {
+          params.tools = chatTools;
+          params.tool_choice = 'auto';
+        }
+
+        return await client.chat.completions.create(params);
+      } catch (error: any) {
+        if (error?.status === 429 || error?.error?.code === 'rate_limit_exceeded') {
+          console.warn(`[ChatService] Rate limited on attempt ${attempt + 1}, rotating key`);
+          this.keyManager.markAsRateLimited(key);
+          continue;
+        }
+        throw error;
+      }
+    }
+    throw new Error('All API keys exhausted after retries');
+  }
+
+  /**
+   * Streams the final LLM response (no tools) and saves the result.
+   * Used after tool calls have been resolved.
+   */
+  private async *streamFinalResponse(
+    conversationId: string,
+    promptMessages: GroqMessage[],
+    historyMessages: Message[],
+  ): AsyncGenerator<string> {
     let fullResponse = '';
 
     for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
@@ -82,27 +186,26 @@ export class ChatService {
           }
         }
 
-        // Success — save the complete assistant response
+        // Save the complete assistant response
         this.messageRepo.create(conversationId, 'assistant', fullResponse);
 
         // Update token estimate
         const newTotal = estimateMessagesTokens([
-          ...messages.map(m => ({ role: m.role, content: m.content })),
+          ...historyMessages.map(m => ({ role: m.role, content: m.content })),
           { role: 'assistant', content: fullResponse },
         ]);
         this.conversationRepo.updateTokens(conversationId, newTotal);
 
-        return; // Done!
+        return;
       } catch (error: any) {
         if (error?.status === 429 || error?.error?.code === 'rate_limit_exceeded') {
-          console.warn(`[ChatService] Rate limited on attempt ${attempt + 1}, rotating key`);
+          console.warn(`[ChatService] Rate limited on streaming attempt ${attempt + 1}, rotating key`);
           this.keyManager.markAsRateLimited(key);
-          continue; // Retry with next key
+          continue;
         }
-        throw error; // Non-429 errors propagate
+        throw error;
       }
     }
-
     throw new Error('All API keys exhausted after retries');
   }
 

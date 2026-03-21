@@ -62,6 +62,16 @@ export function createChatRouter(): Router {
       const stream = chatService.streamChat(conversationId, message);
 
       for await (const chunk of stream) {
+        // Detect status events (e.g. "Buscando en internet...")
+        try {
+          const parsed = JSON.parse(chunk);
+          if (parsed.type === 'status') {
+            res.write(`data: ${JSON.stringify({ status: parsed.content })}\n\n`);
+            continue;
+          }
+        } catch {
+          // Not JSON — regular text chunk
+        }
         res.write(`data: ${JSON.stringify({ content: chunk })}\n\n`);
       }
 

@@ -7,10 +7,11 @@ import type { Message } from '../types';
 interface ChatWindowProps {
   messages: Message[];
   isStreaming: boolean;
+  searchStatus: string | null;
   onSend: (message: string) => void;
 }
 
-export function ChatWindow({ messages, isStreaming, onSend }: ChatWindowProps) {
+export function ChatWindow({ messages, isStreaming, searchStatus, onSend }: ChatWindowProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Auto-scroll to bottom on new messages
@@ -48,7 +49,7 @@ export function ChatWindow({ messages, isStreaming, onSend }: ChatWindowProps) {
                 isStreaming={isStreaming && i === messages.length - 1}
               />
             ))}
-            <StatusIndicator isStreaming={isStreaming} />
+            <StatusIndicator isStreaming={isStreaming} searchStatus={searchStatus} />
             <div ref={messagesEndRef} />
           </div>
         </div>

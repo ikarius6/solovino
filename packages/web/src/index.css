@@ -738,6 +738,22 @@ body {
   }
 }
 
+.search-icon {
+  display: flex;
+  align-items: center;
+  color: var(--text-accent);
+  animation: searchPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes searchPulse {
+  0%, 100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 /* ─── Sidebar Footer ────────────────────────────────────────── */
 .sidebar-footer {
   padding: var(--space-4) var(--space-5);

@@ -5,6 +5,7 @@ import type { Message, StreamStatus } from '../types';
 interface UseStreamChatReturn {
   messages: Message[];
   status: StreamStatus;
+  searchStatus: string | null;
   error: string | null;
   sendMessage: (conversationId: string, content: string) => Promise<void>;
   cancelStream: () => void;
@@ -15,6 +16,7 @@ export function useStreamChat(): UseStreamChatReturn {
   const [messages, setMessages] = useState<Message[]>([]);
   const [status, setStatus] = useState<StreamStatus>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [searchStatus, setSearchStatus] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   const cancelStream = useCallback(() => {
@@ -36,6 +38,7 @@ export function useStreamChat(): UseStreamChatReturn {
     setMessages(prev => [...prev, userMessage]);
     setStatus('streaming');
     setError(null);
+    setSearchStatus(null);
 
     // Create a placeholder for the assistant response
     const assistantId = `assistant-${Date.now()}`;
@@ -78,7 +81,12 @@ export function useStreamChat(): UseStreamChatReturn {
                 // Backend sent a streaming error instead of content
                 throw new Error(parsed.error);
               }
+              if (parsed.status) {
+                setSearchStatus(parsed.status);
+                continue;
+              }
               if (parsed.content) {
+                setSearchStatus(null);
                 setMessages(prev => {
                   const hasAssistantMessage = prev.some(msg => msg.id === assistantId);
                   if (!hasAssistantMessage) {
@@ -115,6 +123,7 @@ export function useStreamChat(): UseStreamChatReturn {
         }
       }
 
+      setSearchStatus(null);
       setStatus('idle');
     } catch (err: any) {
       if (err.name === 'AbortError') {
@@ -128,5 +137,5 @@ export function useStreamChat(): UseStreamChatReturn {
     }
   }, []);
 
-  return { messages, status, error, sendMessage, cancelStream, setMessages };
+  return { messages, status, searchStatus, error, sendMessage, cancelStream, setMessages };
 }

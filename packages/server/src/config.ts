@@ -21,6 +21,7 @@ export const config: AppConfig = {
   contextWindow: parseInt(process.env['CONTEXT_WINDOW'] || '8192', 10),
   compactionModel: process.env['COMPACTION_MODEL'] || 'llama3-8b-8192',
   chatModel: process.env['CHAT_MODEL'] || 'llama-3.3-70b-versatile',
+  tavilyApiKey: process.env['TAVILY_API_KEY'] || '',
 };
 
 if (config.groqApiKeys.length === 0) {

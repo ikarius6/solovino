@@ -10,7 +10,7 @@ export default function App() {
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [isCreatingChat, setIsCreatingChat] = useState(false);
   const [deletingChatId, setDeletingChatId] = useState<string | null>(null);
-  const { messages, status, sendMessage, setMessages } = useStreamChat();
+  const { messages, status, searchStatus, sendMessage, setMessages } = useStreamChat();
 
   // Load conversations on mount
   useEffect(() => {
@@ -109,6 +109,7 @@ export default function App() {
       <ChatWindow
         messages={messages}
         isStreaming={status === 'streaming'}
+        searchStatus={searchStatus}
         onSend={handleSend}
       />
     </div>
