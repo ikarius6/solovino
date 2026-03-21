@@ -18,7 +18,7 @@ export function MessageBubble({ message, isStreaming }: MessageBubbleProps) {
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
             <circle cx="12" cy="7" r="4" />
           </svg>
-        ) : '🐕'}
+        ) : <img src="/bot.svg" alt="Solovino" width="14" height="14" />}
       </div>
       <div className={`message-content ${message.role}`}>
         {isUser ? (

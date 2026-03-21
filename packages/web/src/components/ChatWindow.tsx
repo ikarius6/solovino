@@ -32,20 +32,19 @@ export function ChatWindow({ messages, isStreaming, searchStatus, onSend, onTogg
       {messages.length > 0 && (
         <div className="chat-header">
           <span className="chat-header-title">
-            {messages.length} message{messages.length > 1 ? 's' : ''} in thread
+            {messages.length} mensaje{messages.length > 1 ? 's' : ''} en el hilo
           </span>
         </div>
       )}
 
       {messages.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-state-icon">🐕</div>
+          <div className="empty-state-icon"><img src="/bot.svg" alt="Solovino" width="64" height="64" /></div>
           <h1 className="empty-state-title">Solovino</h1>
           <p className="empty-state-subtitle">
-            A stray that found you. Start talking — I'll remember everything,
-            even after thousands of turns.
+            Tu mascota virtual que siempre está contigo
           </p>
-          <p className="empty-state-hint">Press Enter to send</p>
+          <p className="empty-state-hint">Presiona Enter para enviar</p>
         </div>
       ) : (
         <div className="messages-container">

@@ -30,7 +30,7 @@ export function Sidebar({ conversations, activeId, onSelect, onNewChat, isCreati
       {isOpen && <div className="sidebar-overlay" onClick={onClose} />}
       <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
       <div className="sidebar-header">
-        <span className="sidebar-logo">Solovino</span>
+        <span className="sidebar-logo"><img src="/bot.svg" alt="Solovino" width="32" height="32" /> Solovino</span>
         <button className="new-chat-btn" onClick={onNewChat} disabled={isCreating} id="new-chat-button">
           {isCreating ? (
             <span className="spinner" />
@@ -40,21 +40,21 @@ export function Sidebar({ conversations, activeId, onSelect, onNewChat, isCreati
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
           )}
-          {isCreating ? 'Creating...' : 'New'}
+          {isCreating ? 'Creando...' : 'Nuevo'}
         </button>
       </div>
 
       <div className="sidebar-divider" />
 
       {conversations.length > 0 && (
-        <div className="sidebar-label">Conversations</div>
+        <div className="sidebar-label">Conversaciones</div>
       )}
 
       <div className="conversation-list">
         {conversations.length === 0 ? (
           <div className="empty-conversations">
             <span className="empty-conversations-icon">~</span>
-            <span>No conversations yet</span>
+            <span>No hay conversaciones aún</span>
           </div>
         ) : (
           conversations.map(conv => (
@@ -74,7 +74,7 @@ export function Sidebar({ conversations, activeId, onSelect, onNewChat, isCreati
                   onDelete(conv.id);
                 }}
                 disabled={deletingId === conv.id}
-                title="Delete Chat"
+                title="Eliminar Chat"
               >
                 {deletingId === conv.id ? (
                   <span className="spinner" />
@@ -92,9 +92,9 @@ export function Sidebar({ conversations, activeId, onSelect, onNewChat, isCreati
 
       <div className="sidebar-footer">
         <span className={`sidebar-footer-dot ${isOnline ? '' : 'offline'}`} />
-        <span>{isOnline ? 'Online' : 'Offline'}</span>
+        <span>{isOnline ? 'En línea' : 'Desconectado'}</span>
         {onToggleTheme && (
-          <button className="theme-toggle-btn" onClick={onToggleTheme} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}>
+          <button className="theme-toggle-btn" onClick={onToggleTheme} title={`Cambiar a modo ${theme === 'dark' ? 'claro' : 'oscuro'}`}>
             {theme === 'dark' ? (
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="5" />
