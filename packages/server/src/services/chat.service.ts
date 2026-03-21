@@ -89,22 +89,22 @@ export class ChatService {
 
     // 5. Check if compaction is needed
     const fileTokens = files ? files.reduce((sum, f) => sum + f.tokens, 0) : 0;
-    const currentTokens = estimateMessagesTokens(messages) + estimateTokens(summary) + fileTokens;
-    if (currentTokens > config.tokenThreshold) {
+    let baseTokens = estimateMessagesTokens(messages) + estimateTokens(summary);
+    if (baseTokens + fileTokens > config.tokenThreshold) {
       console.log(
         `[ChatService] Compaction triggered for ${conversationId} ` +
-        `(${currentTokens} tokens > ${config.tokenThreshold} threshold)`
+        `(${baseTokens + fileTokens} tokens > ${config.tokenThreshold} threshold)`
       );
       summary = await this.compactContext(conversationId, summary, messages);
       // After compaction, only keep recent messages
       this.messageRepo.deleteOlderThan(conversationId, KEEP_RECENT_MESSAGES);
       messages = this.messageRepo.getRecent(conversationId, KEEP_RECENT_MESSAGES);
+      baseTokens = estimateMessagesTokens(messages) + estimateTokens(summary);
     }
 
     // 6. Check that files + history fit the context window
     if (files && files.length > 0) {
-      const totalTokens = estimateMessagesTokens(messages) + estimateTokens(summary) + fileTokens;
-      if (totalTokens > config.contextWindow) {
+      if (baseTokens + fileTokens > config.contextWindow) {
         yield JSON.stringify({
           type: 'status',
           content: 'Los archivos adjuntos son demasiado grandes para el contexto disponible. Intenta con archivos más pequeños o menos archivos.',
@@ -142,7 +142,7 @@ export class ChatService {
 
     // 8. If no tools available, stream directly without the non-streaming decision step
     if (!this.webSearch.isAvailable) {
-      yield* this.streamFinalResponse(conversationId, promptMessages, messages);
+      yield* this.streamFinalResponse(conversationId, promptMessages, messages, undefined, baseTokens);
       return;
     }
 
@@ -189,7 +189,7 @@ export class ChatService {
       }
 
       // No tool calls — stream the final response and save it
-      yield* this.streamFinalResponse(conversationId, promptMessages, messages, collectedSources);
+      yield* this.streamFinalResponse(conversationId, promptMessages, messages, collectedSources, baseTokens);
       if (collectedSources.length > 0) {
         yield JSON.stringify({ type: 'sources', sources: collectedSources });
       }
@@ -197,7 +197,7 @@ export class ChatService {
     }
 
     // Fallback: if we exhausted tool rounds, stream without tools
-    yield* this.streamFinalResponse(conversationId, promptMessages, messages, collectedSources);
+    yield* this.streamFinalResponse(conversationId, promptMessages, messages, collectedSources, baseTokens);
     if (collectedSources.length > 0) {
       yield JSON.stringify({ type: 'sources', sources: collectedSources });
     }
@@ -263,6 +263,7 @@ export class ChatService {
     promptMessages: GroqMessage[],
     historyMessages: Message[],
     sources?: SearchResult[],
+    precomputedTokens?: number,
   ): AsyncGenerator<string> {
     let fullResponse = '';
 
@@ -287,11 +288,10 @@ export class ChatService {
         // Save the complete assistant response (with sources if any)
         this.messageRepo.create(conversationId, 'assistant', fullResponse, sources && sources.length > 0 ? sources : undefined);
 
-        // Update token estimate
-        const newTotal = estimateMessagesTokens([
-          ...historyMessages.map(m => ({ role: m.role, content: m.content })),
-          { role: 'assistant', content: fullResponse },
-        ]);
+        // Update token estimate (reuse precomputed base if available)
+        const newTotal = (precomputedTokens ?? estimateMessagesTokens(
+          historyMessages.map(m => ({ role: m.role, content: m.content }))
+        )) + estimateTokens(fullResponse);
         this.conversationRepo.updateTokens(conversationId, newTotal);
 
         return;

@@ -1,3 +1,5 @@
+import type { Conversation, Message } from '../types';
+
 export interface SSEChunk {
   content: string;
 }
@@ -19,6 +21,44 @@ function sessionHeaders(): Record<string, string> {
     'Content-Type': 'application/json',
     'X-Session-Id': getSessionId(),
   };
+}
+
+// ─── Centralized Fetch Wrapper ─────────────────────────────────
+const MAX_RETRIES = 2;
+const RETRY_DELAY_MS = 1000;
+
+async function apiFetch<T>(
+  url: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const defaultHeaders: Record<string, string> = { 'X-Session-Id': getSessionId() };
+  const merged: RequestInit = {
+    ...options,
+    headers: { ...defaultHeaders, ...options.headers },
+  };
+
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    const response = await fetch(url, merged);
+
+    if (response.ok) {
+      const contentType = response.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        return response.json() as Promise<T>;
+      }
+      return undefined as unknown as T;
+    }
+
+    // Retry on 502/503/504 (transient server errors)
+    if ([502, 503, 504].includes(response.status) && attempt < MAX_RETRIES) {
+      await new Promise(r => setTimeout(r, RETRY_DELAY_MS * (attempt + 1)));
+      continue;
+    }
+
+    const error = await response.json().catch(() => ({ message: `HTTP ${response.status}` }));
+    throw new Error(error.message || `HTTP ${response.status}`);
+  }
+
+  throw new Error('Request failed after retries');
 }
 
 /**
@@ -73,47 +113,33 @@ export async function sendChatMessage(
 /**
  * Fetches all conversations.
  */
-export async function fetchConversations() {
-  const response = await fetch('/api/conversations', {
-    headers: { 'X-Session-Id': getSessionId() },
-  });
-  if (!response.ok) throw new Error('Failed to fetch conversations');
-  return response.json();
+export async function fetchConversations(): Promise<Conversation[]> {
+  return apiFetch<Conversation[]>('/api/conversations');
 }
 
 /**
  * Creates a new conversation.
  */
-export async function createConversation(id?: string) {
-  const response = await fetch('/api/conversations', {
+export async function createConversation(id?: string): Promise<Conversation> {
+  return apiFetch<Conversation>('/api/conversations', {
     method: 'POST',
-    headers: sessionHeaders(),
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ id }),
   });
-  if (!response.ok) throw new Error('Failed to create conversation');
-  return response.json();
 }
 
 /**
  * Fetches message history for a conversation.
  */
-export async function fetchMessages(conversationId: string) {
-  const response = await fetch(`/api/conversations/${conversationId}/messages`, {
-    headers: { 'X-Session-Id': getSessionId() },
-  });
-  if (!response.ok) throw new Error('Failed to fetch messages');
-  return response.json();
+export async function fetchMessages(conversationId: string): Promise<{ messages: Message[] }> {
+  return apiFetch<{ messages: Message[] }>(`/api/conversations/${conversationId}/messages`);
 }
 
 /**
  * Deletes a conversation.
  */
-export async function deleteConversation(id: string) {
-  const response = await fetch(`/api/conversations/${id}`, {
-    method: 'DELETE',
-    headers: { 'X-Session-Id': getSessionId() },
-  });
-  if (!response.ok) throw new Error('Failed to delete conversation');
+export async function deleteConversation(id: string): Promise<void> {
+  return apiFetch<void>(`/api/conversations/${id}`, { method: 'DELETE' });
 }
 
 /**
