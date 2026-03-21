@@ -541,6 +541,34 @@ body {
 .message-content.assistant {
   color: var(--text-primary);
   line-height: 1.75;
+  position: relative;
+}
+
+.copy-message-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--amber-010);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
+  z-index: 5;
+}
+
+.message-content.assistant:hover .copy-message-btn {
+  opacity: 1;
+}
+
+.copy-message-btn:hover {
+  color: var(--text-accent);
+  background: var(--bg-secondary);
 }
 
 /* Streamdown prose overrides */
