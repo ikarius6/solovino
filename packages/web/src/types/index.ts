@@ -1,0 +1,24 @@
+// ─── Frontend Types ────────────────────────────────────────────
+
+export interface Conversation {
+  id: string;
+  summary: string;
+  total_tokens: number;
+  last_updated: string;
+}
+
+export interface Message {
+  id: number | string;
+  conversation_id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  created_at: string;
+}
+
+export type StreamStatus = 'idle' | 'streaming' | 'error';
+
+export interface ChatState {
+  messages: Message[];
+  status: StreamStatus;
+  error: string | null;
+}

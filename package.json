@@ -1,0 +1,20 @@
+{
+  "name": "solovino",
+  "version": "1.0.0",
+  "private": true,
+  "description": "High-traffic chatbot with Groq streaming, SQLite memory, and streamdown rendering",
+  "workspaces": [
+    "packages/server",
+    "packages/web"
+  ],
+  "scripts": {
+    "dev": "npx -y concurrently \"npm run dev:server\" \"npm run dev:web\"",
+    "dev:server": "npm run dev --workspace=packages/server",
+    "dev:web": "npm run dev --workspace=packages/web",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

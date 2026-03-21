@@ -1,0 +1,116 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { Sidebar } from './components/Sidebar';
+import { ChatWindow } from './components/ChatWindow';
+import { useStreamChat } from './hooks/useStreamChat';
+import { fetchConversations, createConversation, fetchMessages, deleteConversation } from './api/chat';
+import type { Conversation } from './types';
+
+export default function App() {
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [isCreatingChat, setIsCreatingChat] = useState(false);
+  const [deletingChatId, setDeletingChatId] = useState<string | null>(null);
+  const { messages, status, sendMessage, setMessages } = useStreamChat();
+
+  // Load conversations on mount
+  useEffect(() => {
+    fetchConversations()
+      .then(setConversations)
+      .catch(console.error);
+  }, []);
+
+  // Load messages when conversation changes
+  useEffect(() => {
+    if (!activeConversationId) {
+      setMessages([]);
+      return;
+    }
+
+    fetchMessages(activeConversationId)
+      .then(data => setMessages(data.messages || []))
+      .catch(console.error);
+  }, [activeConversationId, setMessages]);
+
+  const handleNewChat = useCallback(async () => {
+    if (isCreatingChat) return;
+    setIsCreatingChat(true);
+    try {
+      const conv = await createConversation();
+      setConversations(prev => [conv, ...prev]);
+      setActiveConversationId(conv.id);
+      setMessages([]);
+    } catch (err) {
+      console.error('Failed to create conversation:', err);
+    } finally {
+      setIsCreatingChat(false);
+    }
+  }, [setMessages, isCreatingChat]);
+
+  const activeIdRef = useRef(activeConversationId);
+  activeIdRef.current = activeConversationId;
+
+  const handleSend = useCallback(async (content: string) => {
+    let conversationId = activeIdRef.current;
+
+    // Auto-create conversation if none selected
+    if (!conversationId) {
+      try {
+        const conv = await createConversation();
+        setConversations(prev => [conv, ...prev]);
+        setActiveConversationId(conv.id);
+        activeIdRef.current = conv.id;
+        conversationId = conv.id;
+      } catch (err) {
+        console.error('Failed to create conversation:', err);
+        return;
+      }
+    }
+
+    await sendMessage(conversationId!, content);
+
+    // Refresh conversation list to update timestamps
+    fetchConversations()
+      .then(setConversations)
+      .catch(console.error);
+  }, [sendMessage]);
+
+  const handleSelectConversation = useCallback((id: string) => {
+    setActiveConversationId(id);
+  }, []);
+
+  const handleDeleteChat = useCallback(async (id: string) => {
+    if (deletingChatId) return;
+    setDeletingChatId(id);
+    try {
+      await deleteConversation(id);
+      setConversations(prev => prev.filter(c => c.id !== id));
+      if (activeIdRef.current === id) {
+        setActiveConversationId(null);
+        setMessages([]);
+      }
+    } catch (err) {
+      console.error('Failed to delete conversation:', err);
+    } finally {
+      setDeletingChatId(null);
+    }
+  }, [setMessages, deletingChatId]);
+
+  return (
+    <div className="app-layout">
+      <Sidebar
+        conversations={conversations}
+        activeId={activeConversationId}
+        onSelect={handleSelectConversation}
+        onNewChat={handleNewChat}
+        isCreating={isCreatingChat}
+        onDelete={handleDeleteChat}
+        deletingId={deletingChatId}
+      />
+      <ChatWindow
+        messages={messages}
+        isStreaming={status === 'streaming'}
+        onSend={handleSend}
+      />
+    </div>
+  );
+}
