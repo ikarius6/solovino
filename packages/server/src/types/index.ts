@@ -70,6 +70,7 @@ export interface ProcessedFile {
 
 export interface KeySlot {
   key: string;
+  client: import('groq-sdk').default;
   isAvailable: boolean;
   lastUsed: number;
   cooldownTimer?: ReturnType<typeof setTimeout>;

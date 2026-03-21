@@ -14,6 +14,7 @@ export class KeyManager {
 
     this.keys = apiKeys.map(key => ({
       key,
+      client: new Groq({ apiKey: key }),
       isAvailable: true,
       lastUsed: 0,
     }));
@@ -36,7 +37,7 @@ export class KeyManager {
         slot.lastUsed = Date.now();
 
         return {
-          client: new Groq({ apiKey: slot.key }),
+          client: slot.client,
           key: slot.key,
         };
       }
@@ -50,7 +51,7 @@ export class KeyManager {
     oldest.isAvailable = true;
 
     return {
-      client: new Groq({ apiKey: oldest.key }),
+      client: oldest.client,
       key: oldest.key,
     };
   }

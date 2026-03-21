@@ -140,7 +140,13 @@ export class ChatService {
       ...historyMessages,
     ];
 
-    // 8. Tool-calling loop: LLM may request web searches before responding
+    // 8. If no tools available, stream directly without the non-streaming decision step
+    if (!this.webSearch.isAvailable) {
+      yield* this.streamFinalResponse(conversationId, promptMessages, messages);
+      return;
+    }
+
+    // 9. Tool-calling loop: LLM may request web searches before responding
     const collectedSources: SearchResult[] = [];
 
     for (let toolRound = 0; toolRound < MAX_TOOL_ROUNDS; toolRound++) {
@@ -323,15 +329,15 @@ export class ChatService {
           {
             role: 'system',
             content:
-              'You are a context summarizer. Combine the old summary with the recent messages ' +
-              'into a new, dense summary of key facts, preferences, and context. ' +
-              'Be concise but preserve all important information.',
+              'Eres un resumidor de contexto. Combina el resumen anterior con los mensajes recientes ' +
+              'en un nuevo resumen denso con los hechos clave, preferencias y contexto. ' +
+              'Sé conciso pero conserva toda la información importante.',
           },
           {
             role: 'user',
             content:
-              `Old summary:\n"${oldSummary || '(none)'}"\n\n` +
-              `Recent messages:\n${historyText}`,
+              `Resumen anterior:\n"${oldSummary || '(ninguno)'}"\n\n` +
+              `Mensajes recientes:\n${historyText}`,
           },
         ],
       });
