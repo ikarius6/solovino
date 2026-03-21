@@ -20,22 +20,23 @@ export function ChatWindow({ messages, isStreaming, onSend }: ChatWindowProps) {
 
   return (
     <main className="chat-area">
-      <div className="chat-header">
-        <span className="chat-header-title">
-          {messages.length > 0
-            ? `${messages.length} message${messages.length > 1 ? 's' : ''}`
-            : 'New conversation'}
-        </span>
-      </div>
+      {messages.length > 0 && (
+        <div className="chat-header">
+          <span className="chat-header-title">
+            {messages.length} message{messages.length > 1 ? 's' : ''} in thread
+          </span>
+        </div>
+      )}
 
       {messages.length === 0 ? (
         <div className="empty-state">
           <div className="empty-state-icon">🐕</div>
           <h1 className="empty-state-title">Solovino</h1>
           <p className="empty-state-subtitle">
-            Start a conversation. I remember context across messages using
-            intelligent summarization — even after thousands of turns.
+            A stray that found you. Start talking — I'll remember everything,
+            even after thousands of turns.
           </p>
+          <p className="empty-state-hint">Press Enter to send</p>
         </div>
       ) : (
         <div className="messages-container">
