@@ -45,6 +45,8 @@ export interface AppConfig {
   compactionModel: string;
   chatModel: string;
   tavilyApiKey: string;
+  serperApiKey: string;
+  pythonPath: string;
 }
 
 // ─── Search Types ───────────────────────────────────────────────

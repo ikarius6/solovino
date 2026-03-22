@@ -22,6 +22,8 @@ export const config: AppConfig = {
   compactionModel: process.env['COMPACTION_MODEL'] || 'llama3-8b-8192',
   chatModel: process.env['CHAT_MODEL'] || 'llama-3.3-70b-versatile',
   tavilyApiKey: process.env['TAVILY_API_KEY'] || '',
+  serperApiKey: process.env['SERPER_API_KEY'] || '',
+  pythonPath: process.env['PYTHON_PATH'] || 'python',
 };
 
 if (config.groqApiKeys.length === 0) {
