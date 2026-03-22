@@ -11,6 +11,7 @@ async def main():
     async with AsyncWebCrawler() as crawler:
         result = await crawler.arun(
             url=url,
+            magic=True,
             # We can optionally add magical=True for better text extraction if supported
         )
         

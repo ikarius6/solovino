@@ -38,7 +38,6 @@ export function Sidebar({ conversations, activeId, onSelect, onNewChat, isCreati
           ) : (
             <Icon name="plus" size={12} />
           )}
-          {isCreating ? 'Creando...' : 'Nuevo'}
         </button>
       </div>
 
