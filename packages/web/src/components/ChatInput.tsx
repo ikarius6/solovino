@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
+import { Icon } from './Icon';
 
 const ALLOWED_EXTENSIONS = [
   '.ts', '.tsx', '.js', '.jsx', '.py', '.txt', '.md',
@@ -118,10 +119,7 @@ export function ChatInput({ onSend, onCancel, disabled, isStreaming }: ChatInput
         <div className="file-chips">
           {files.map((f, i) => (
             <span key={`${f.name}-${i}`} className="file-chip">
-              <svg className="file-chip-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-              </svg>
+              <Icon name="file" size={12} className="file-chip-icon" />
               <span className="file-chip-name">{f.name}</span>
               <button
                 className="file-chip-remove"
@@ -129,10 +127,7 @@ export function ChatInput({ onSend, onCancel, disabled, isStreaming }: ChatInput
                 title="Eliminar archivo"
                 type="button"
               >
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <Icon name="x" size={10} />
               </button>
             </span>
           ))}
@@ -155,9 +150,7 @@ export function ChatInput({ onSend, onCancel, disabled, isStreaming }: ChatInput
           title="Adjuntar archivos"
           type="button"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-          </svg>
+          <Icon name="paperclip" size={18} />
         </button>
         <textarea
           ref={textareaRef}
@@ -177,9 +170,7 @@ export function ChatInput({ onSend, onCancel, disabled, isStreaming }: ChatInput
             title="Detener generación"
             type="button"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="6" y="6" width="12" height="12" rx="2" ry="2" />
-            </svg>
+            <Icon name="square" size={18} />
           </button>
         ) : (
           <button
@@ -189,10 +180,7 @@ export function ChatInput({ onSend, onCancel, disabled, isStreaming }: ChatInput
             title="Enviar mensaje"
             id="send-button"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="12" y1="19" x2="12" y2="5" />
-              <polyline points="5 12 12 5 19 12" />
-            </svg>
+            <Icon name="send" size={18} />
           </button>
         )}
       </div>

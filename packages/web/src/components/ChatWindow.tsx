@@ -1,6 +1,7 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { MessageBubble } from './MessageBubble';
 import { ChatInput } from './ChatInput';
+import { Icon } from './Icon';
 import type { Message } from '../types';
 
 interface ChatWindowProps {
@@ -38,11 +39,7 @@ export function ChatWindow({ messages, isStreaming, searchStatus, error, onCance
   return (
     <main className="chat-area">
       <button className="mobile-menu-btn" onClick={onToggleSidebar} aria-label="Toggle sidebar">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <line x1="3" y1="6" x2="21" y2="6" />
-          <line x1="3" y1="12" x2="21" y2="12" />
-          <line x1="3" y1="18" x2="21" y2="18" />
-        </svg>
+        <Icon name="menu" size={20} />
       </button>
       {messages.length > 0 && (
         <div className="chat-header">
@@ -79,11 +76,7 @@ export function ChatWindow({ messages, isStreaming, searchStatus, error, onCance
 
       {error && (
         <div className="error-message">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
+          <Icon name="alert-circle" size={18} />
           {error}
         </div>
       )}

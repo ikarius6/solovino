@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { Streamdown } from 'streamdown';
 import { StatusIndicator } from './StatusIndicator';
+import { Icon } from './Icon';
 import type { Message } from '../types';
 
 interface MessageBubbleProps {
@@ -25,10 +26,7 @@ export function MessageBubble({ message, isStreaming, searchStatus }: MessageBub
     <div className="message">
       <div className={`message-avatar ${message.role}`}>
         {isUser ? (
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-            <circle cx="12" cy="7" r="4" />
-          </svg>
+          <Icon name="user" size={14} />
         ) : <img src="/bot.svg" alt="Solovino" width="14" height="14" />}
       </div>
       <div className={`message-content ${message.role}`}>
@@ -39,14 +37,9 @@ export function MessageBubble({ message, isStreaming, searchStatus }: MessageBub
             {message.content && !isActiveStream && (
               <button className="copy-message-btn" onClick={handleCopy} title="Copiar mensaje">
                 {copied ? (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
+                  <Icon name="check" size={14} />
                 ) : (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                  </svg>
+                  <Icon name="copy" size={14} />
                 )}
               </button>
             )}
@@ -60,11 +53,7 @@ export function MessageBubble({ message, isStreaming, searchStatus }: MessageBub
             {message.sources && message.sources.length > 0 && (
               <div className="message-sources">
                 <div className="sources-label">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="12" y1="16" x2="12" y2="12" />
-                    <line x1="12" y1="8" x2="12.01" y2="8" />
-                  </svg>
+                  <Icon name="info" size={12} />
                   <span>Fuentes</span>
                 </div>
                 <div className="sources-list">
