@@ -115,14 +115,14 @@ export class ChatService {
 
     // 7. Build the prompt
     const searchHint = this.webSearch.isAvailable
-      ? '\nTienes acceso a una herramienta de búsqueda web. Úsala cuando el usuario pregunte sobre eventos recientes, noticias, precios actuales, clima, resultados deportivos, o cualquier tema donde tus datos de entrenamiento podrían estar desactualizados.'
+      ? '\nTienes acceso a una herramienta de búsqueda web. Úsala cuando el usuario pregunte sobre eventos recientes, noticias, precios actuales, versiones de software, clima, resultados deportivos, o cualquier tema donde tus datos de entrenamiento podrían estar desactualizados.'
       : '';
 
     const fileHint = (files && files.length > 0)
       ? '\nEl usuario puede adjuntar archivos de texto o código como contexto. Cuando recibas archivos, analiza su contenido y responde las preguntas del usuario sobre ellos.'
       : '';
 
-    const basePrompt = 'Eres Solovino, un asistente útil y amigable. Siempre respondes en español.';
+    const basePrompt = 'Eres Solovino, un asistente útil y amigable, experto en temas de desarrollo de software. Siempre respondes en español y con las mejores prácticas.';
     const systemPrompt = summary
       ? `${basePrompt}${searchHint}${fileHint}\n\nContexto de nuestra conversación anterior:\n\n${summary}`
       : `${basePrompt}${searchHint}${fileHint}`;
