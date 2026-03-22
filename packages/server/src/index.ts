@@ -3,6 +3,7 @@ import cors from 'cors';
 import { config } from './config.js';
 import { getDatabase, closeDatabase } from './database/connection.js';
 import { createChatRouter } from './routes/chat.routes.js';
+import { getContainer } from './container.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { rateLimiter } from './middleware/rate-limiter.js';
 
@@ -16,7 +17,8 @@ app.use(express.json({ limit: '1mb' }));
 app.use('/api/chat', rateLimiter(30, 60_000));
 
 // ─── Routes ──────────────────────────────────────────────────
-app.use('/api', createChatRouter());
+const container = getContainer();
+app.use('/api', createChatRouter(container));
 
 // Health check
 app.get('/health', (_req, res) => {

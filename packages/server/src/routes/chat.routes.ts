@@ -1,26 +1,15 @@
 import { Router } from 'express';
+import { extname } from 'node:path';
+import { FileProcessorService } from '../services/file-processor.service.js';
 import type { Request, Response, NextFunction } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import multer from 'multer';
-import { ChatService } from '../services/chat.service.js';
-import { FileProcessorService } from '../services/file-processor.service.js';
-import { ConversationRepository } from '../database/repositories/conversation.repository.js';
-import { MessageRepository } from '../database/repositories/message.repository.js';
-import { KeyManager } from '../services/key-manager.service.js';
-import { getDatabase } from '../database/connection.js';
-import { config } from '../config.js';
+import type { AppDeps } from '../container.js';
 import type { ChatRequest, CreateConversationRequest } from '../types/index.js';
 
-export function createChatRouter(): Router {
+export function createChatRouter(deps: AppDeps): Router {
   const router = Router();
-
-  // Initialize dependencies
-  const db = getDatabase();
-  const conversationRepo = new ConversationRepository(db);
-  const messageRepo = new MessageRepository(db);
-  const keyManager = new KeyManager(config.groqApiKeys);
-  const chatService = new ChatService(conversationRepo, messageRepo, keyManager);
-  const fileProcessor = new FileProcessorService();
+  const { conversationRepo, messageRepo, chatService, fileProcessor } = deps;
 
   // Multer config: memory storage, max 10 files, 5MB each (images need more), 2MB total for text fields
   const upload = multer({
@@ -29,6 +18,36 @@ export function createChatRouter(): Router {
       fileSize: 5 * 1024 * 1024,  // 5 MB per file (images)
       files: 10,
       fieldSize: 1024 * 1024, // 1 MB for text fields
+    },
+    fileFilter: (_req, file, cb) => {
+      const ext = extname(file.originalname).toLowerCase();
+      const mime = file.mimetype;
+
+      const allowedExtensions = new Set(FileProcessorService.getAllowedExtensions());
+
+      if (!allowedExtensions.has(ext)) {
+        return cb(new Error(`Extensión no permitida: ${ext}`));
+      }
+
+      // Basic MIME type validation
+      const isTextMime = mime.startsWith('text/') || mime.includes('json') || mime.includes('xml') || mime.includes('yaml') || mime.includes('csv');
+      const isImageMime = mime.startsWith('image/');
+      const isDocMime = mime === 'application/pdf' || mime.includes('wordprocessingml');
+      const isOctetStream = mime === 'application/octet-stream'; 
+
+      if (isTextMime || isImageMime || isDocMime || isOctetStream) {
+        if (
+          mime === 'application/x-msdownload' ||
+          mime === 'application/x-msdos-program' ||
+          mime === 'application/x-executable' ||
+          mime === 'application/x-mach-binary'
+        ) {
+          return cb(new Error('Archivos ejecutables no permitidos'));
+        }
+        cb(null, true);
+      } else {
+        cb(new Error(`MIME type no soportado: ${mime}`));
+      }
     },
   });
 
