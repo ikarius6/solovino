@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { Icon } from './Icon';
 
 const ALLOWED_EXTENSIONS = [
@@ -45,6 +45,13 @@ export function ChatInput({ onSend, onCancel, disabled, isStreaming }: ChatInput
       return combined.slice(0, MAX_FILES);
     });
   }, []);
+
+  // Recofus the input when it becomes enabled and streaming stops
+  useEffect(() => {
+    if (!disabled && !isStreaming && textareaRef.current) {
+      textareaRef.current.focus();
+    }
+  }, [disabled, isStreaming]);
 
   const removeFile = useCallback((index: number) => {
     setFiles(prev => prev.filter((_, i) => i !== index));
