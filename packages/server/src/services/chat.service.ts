@@ -87,6 +87,13 @@ export class ChatService {
     let messages = this.messageRepo.getByConversation(conversationId);
     let summary = conversation.summary;
 
+    // 4.5. If this is the first message, generate a short title in the background
+    if (messages.length === 1 && !summary) {
+      this.generateTitleBackground(conversationId, userMessage).catch(err => {
+        console.error('[ChatService] Error generating background title:', err);
+      });
+    }
+
     // 5. Check if compaction is needed
     const fileTokens = files ? files.reduce((sum, f) => sum + f.tokens, 0) : 0;
     let baseTokens = estimateMessagesTokens(messages) + estimateTokens(summary);
@@ -353,6 +360,47 @@ export class ChatService {
       }
       console.error('[ChatService] Compaction failed, keeping old summary:', error.message);
       return oldSummary; // Graceful fallback
+    }
+  }
+
+  /**
+   * Generates a short title for the conversation based on the first user message.
+   * Runs in the background (fire-and-forget).
+   */
+  private async generateTitleBackground(conversationId: string, userMessage: string) {
+    try {
+      const { client } = this.keyManager.getNextClient();
+      const completion = await client.chat.completions.create({
+        model: config.compactionModel,
+        messages: [
+          {
+            role: 'system',
+            content: 'Genera un título muy corto (máximo 4 a 5 palabras) para esta conversación basado en el primer mensaje del usuario. Escribe solo el título, sin comillas, en tu respuesta.',
+          },
+          {
+            role: 'user',
+            content: userMessage.substring(0, 500),
+          },
+        ],
+        max_tokens: 15,
+        temperature: 0.5,
+      });
+
+      let title = completion.choices[0]?.message?.content?.trim();
+      if (title) {
+        // Enforce max length and remove quotes if the model added them anyway
+        title = title.replace(/^["']|["']$/g, '');
+      } else {
+        throw new Error('Empty response from model');
+      }
+      this.conversationRepo.updateSummary(conversationId, title);
+      console.log(`[ChatService] Generated title for ${conversationId}: ${title}`);
+    } catch (error: any) {
+      console.warn('[ChatService] Title generation model failed, using fallback:', error.message);
+      // Fallback: use the first few words of the user's message
+      const words = userMessage.trim().split(/\s+/).filter(Boolean);
+      const fallbackTitle = words.slice(0, 5).join(' ') + (words.length > 5 ? '…' : '');
+      this.conversationRepo.updateSummary(conversationId, fallbackTitle);
     }
   }
 }
