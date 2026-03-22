@@ -16,7 +16,7 @@ export default function App() {
   const { theme, toggleTheme } = useTheme();
   const toggleSidebar = useCallback(() => setSidebarOpen(prev => !prev), []);
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
-  const { messages, status, searchStatus, sendMessage, setMessages } = useStreamChat();
+  const { messages, status, searchStatus, error, sendMessage, cancelStream, setMessages } = useStreamChat();
 
   // Load conversations on mount
   useEffect(() => {
@@ -121,6 +121,8 @@ export default function App() {
         messages={messages}
         isStreaming={status === 'streaming'}
         searchStatus={searchStatus}
+        error={error}
+        onCancel={cancelStream}
         onSend={handleSend}
         onToggleSidebar={toggleSidebar}
       />

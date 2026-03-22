@@ -19,10 +19,12 @@ const MAX_FILE_SIZE_IMAGE = 5 * 1024 * 1024; // 5 MB for images
 
 interface ChatInputProps {
   onSend: (message: string, files?: File[]) => void;
+  onCancel?: () => void;
   disabled: boolean;
+  isStreaming?: boolean;
 }
 
-export function ChatInput({ onSend, disabled }: ChatInputProps) {
+export function ChatInput({ onSend, onCancel, disabled, isStreaming }: ChatInputProps) {
   const [input, setInput] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [dragOver, setDragOver] = useState(false);
@@ -168,18 +170,31 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
           rows={1}
           id="chat-input"
         />
-        <button
-          className="send-btn"
-          onClick={handleSend}
-          disabled={disabled || !input.trim()}
-          title="Enviar mensaje"
-          id="send-button"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="12" y1="19" x2="12" y2="5" />
-            <polyline points="5 12 12 5 19 12" />
-          </svg>
-        </button>
+        {isStreaming && onCancel ? (
+          <button
+            className="cancel-btn"
+            onClick={onCancel}
+            title="Detener generación"
+            type="button"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="6" y="6" width="12" height="12" rx="2" ry="2" />
+            </svg>
+          </button>
+        ) : (
+          <button
+            className="send-btn"
+            onClick={handleSend}
+            disabled={disabled || !input.trim()}
+            title="Enviar mensaje"
+            id="send-button"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="12" y1="19" x2="12" y2="5" />
+              <polyline points="5 12 12 5 19 12" />
+            </svg>
+          </button>
+        )}
       </div>
     </div>
   );
