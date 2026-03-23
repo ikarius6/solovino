@@ -63,6 +63,9 @@
   --color-sidebar: var(--bg-secondary);
   --color-background: var(--bg-primary);
   --color-foreground: var(--text-primary);
+  --color-primary: var(--accent-primary);
+  --color-primary-foreground: var(--bg-primary);
+  --color-muted: var(--bg-tertiary);
   --color-muted-foreground: var(--text-muted);
 }
 
@@ -735,6 +738,152 @@ body {
   color: var(--text-muted) !important;
   font-size: 0.7em;
   opacity: 0.5;
+}
+
+/* ─── Streamdown External Links ─────────────────────────────── */
+.message-content.assistant [data-streamdown="link"] {
+  color: var(--text-accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--amber-030);
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: inherit;
+  font-family: inherit;
+  line-height: inherit;
+  transition: text-decoration-color var(--transition-fast);
+}
+
+.message-content.assistant [data-streamdown="link"]:hover {
+  text-decoration-color: var(--text-accent);
+}
+
+[data-streamdown="link-safety-modal"] {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--overlay-bg);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+[data-streamdown="link-safety-modal"] > [role="presentation"] {
+  position: relative;
+  margin: 0 var(--space-4);
+  display: flex;
+  width: 100%;
+  max-width: 28rem;
+  flex-direction: column;
+  gap: var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-primary);
+  padding: var(--space-6);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+}
+
+/* Close button */
+[data-streamdown="link-safety-modal"] > [role="presentation"] > button:first-child {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1);
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+[data-streamdown="link-safety-modal"] > [role="presentation"] > button:first-child:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+/* Title & description wrapper */
+[data-streamdown="link-safety-modal"] > [role="presentation"] > div:first-of-type {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Title row */
+[data-streamdown="link-safety-modal"] > [role="presentation"] > div:first-of-type > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  font-size: var(--text-lg);
+  color: var(--text-primary);
+}
+
+/* Description text */
+[data-streamdown="link-safety-modal"] > [role="presentation"] > div:first-of-type > p {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* URL box */
+[data-streamdown="link-safety-modal"] > [role="presentation"] > div:nth-of-type(2) {
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-md);
+  background: var(--bg-tertiary);
+  padding: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  max-height: 8rem;
+  overflow-y: auto;
+  color: var(--text-secondary);
+}
+
+/* Buttons row */
+[data-streamdown="link-safety-modal"] > [role="presentation"] > div:last-of-type {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* Shared button styles */
+[data-streamdown="link-safety-modal"] > [role="presentation"] > div:last-of-type > button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-4);
+  font-weight: 500;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+/* Copy link button */
+[data-streamdown="link-safety-modal"] > [role="presentation"] > div:last-of-type > button:first-child {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+[data-streamdown="link-safety-modal"] > [role="presentation"] > div:last-of-type > button:first-child:hover {
+  background: var(--bg-tertiary);
+}
+
+/* Open link button */
+[data-streamdown="link-safety-modal"] > [role="presentation"] > div:last-of-type > button:last-child {
+  border: none;
+  background: var(--accent-primary);
+  color: var(--bg-primary);
+}
+
+[data-streamdown="link-safety-modal"] > [role="presentation"] > div:last-of-type > button:last-child:hover {
+  background: var(--accent-primary-hover);
 }
 
 /* ─── Empty State ────────────────────────────────────────────── */
