@@ -136,7 +136,7 @@ Edit `.env` with your values:
 
 ```env
 GROQ_API_KEYS=gsk_your_key_1,gsk_your_key_2
-PORT=3001
+PORT=5010
 DB_PATH=./packages/server/data/solovino.db
 TOKEN_THRESHOLD=100000
 CONTEXT_WINDOW=131072
@@ -179,7 +179,7 @@ This runs both servers concurrently:
 
 | Service | URL | Description |
 |---------|-----|-------------|
-| **Backend** | `http://localhost:3001` | Express API server |
+| **Backend** | `http://localhost:5010` | Express API server |
 | **Frontend** | `http://localhost:5173` | Vite dev server (proxies `/api` → backend) |
 
 You can also start them individually:
@@ -251,7 +251,7 @@ Create the `.env` file on your server with production values. Make sure `DB_PATH
 
 ```env
 GROQ_API_KEYS=gsk_key1,gsk_key2,gsk_key3
-PORT=3001
+PORT=5010
 DB_PATH=/var/data/solovino/solovino.db
 TOKEN_THRESHOLD=100000
 CONTEXT_WINDOW=131072
@@ -281,7 +281,7 @@ server {
 
     # Proxy API requests to Node.js backend
     location /api/ {
-        proxy_pass http://127.0.0.1:3001;
+        proxy_pass http://127.0.0.1:5010;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection 'upgrade';
@@ -295,7 +295,7 @@ server {
     }
 
     location /health {
-        proxy_pass http://127.0.0.1:3001;
+        proxy_pass http://127.0.0.1:5010;
     }
 }
 ```
@@ -428,7 +428,7 @@ npm run test:coverage --workspace=packages/server
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
 | `GROQ_API_KEYS` | **Yes** | — | Comma-separated Groq API keys |
-| `PORT` | No | `3001` | Backend server port |
+| `PORT` | No | `5010` | Backend server port |
 | `DB_PATH` | **Yes** | — | Path to SQLite database file |
 | `TOKEN_THRESHOLD` | No | `6000` | Token count that triggers context compaction |
 | `CONTEXT_WINDOW` | No | `8192` | Maximum context window size |

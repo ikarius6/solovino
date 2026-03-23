@@ -14,7 +14,7 @@ function requireEnv(name: string): string {
 }
 
 export const config: AppConfig = {
-  port: parseInt(process.env['PORT'] || '3001', 10),
+  port: parseInt(process.env['PORT'] || '5010', 10),
   dbPath: requireEnv('DB_PATH'),
   groqApiKeys: requireEnv('GROQ_API_KEYS').split(',').map(k => k.trim()).filter(Boolean),
   tokenThreshold: parseInt(process.env['TOKEN_THRESHOLD'] || '6000', 10),

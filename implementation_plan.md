@@ -90,7 +90,7 @@ Base TypeScript config: `strict: true`, `ES2022` target, `NodeNext` module resol
 #### [NEW] [.env](file:///d:/Aplicaciones/solovino/.env)
 ```
 GROQ_API_KEYS=gsk_key1,gsk_key2,gsk_key3
-PORT=3001
+PORT=5010
 DB_PATH=./packages/server/data/solovino.db
 TOKEN_THRESHOLD=6000
 CONTEXT_WINDOW=8192
@@ -165,7 +165,7 @@ Express app setup: CORS, JSON body parser, routes, error handler. Initializes DB
 ### Frontend (`packages/web`)
 
 #### [NEW] [vite.config.ts](file:///d:/Aplicaciones/solovino/packages/web/vite.config.ts)
-Vite config with React plugin. Proxies `/api` to the backend dev server (`localhost:3001`).
+Vite config with React plugin. Proxies `/api` to the backend dev server (`localhost:5010`).
 
 #### [NEW] [index.css](file:///d:/Aplicaciones/solovino/packages/web/src/index.css)
 Design system: dark theme, CSS variables for the color palette, typography (Inter font), smooth transitions, glassmorphism cards for message bubbles.
