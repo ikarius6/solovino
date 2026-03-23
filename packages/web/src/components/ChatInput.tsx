@@ -115,6 +115,26 @@ export function ChatInput({ onSend, onCancel, disabled, isStreaming }: ChatInput
     }
   }, [addFiles]);
 
+  const handlePaste = useCallback((e: React.ClipboardEvent) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    const imageFiles: File[] = [];
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) {
+          const ext = '.' + (file.type.split('/')[1] === 'jpeg' ? 'jpg' : file.type.split('/')[1]);
+          const named = new File([file], `clipboard-${Date.now()}${ext}`, { type: file.type });
+          imageFiles.push(named);
+        }
+      }
+    }
+    if (imageFiles.length > 0) {
+      e.preventDefault();
+      addFiles(imageFiles);
+    }
+  }, [addFiles]);
+
   return (
     <div
       className={`input-area ${dragOver ? 'drag-over' : ''}`}
@@ -166,6 +186,7 @@ export function ChatInput({ onSend, onCancel, disabled, isStreaming }: ChatInput
           value={input}
           onChange={handleInput}
           onKeyDown={handleKeyDown}
+          onPaste={handlePaste}
           disabled={disabled}
           rows={1}
           id="chat-input"
