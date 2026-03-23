@@ -36,7 +36,32 @@ export function MessageBubble({ message, isStreaming, searchStatus, ttsAvailable
       </div>
       <div className={`message-content ${message.role}`}>
         {isUser ? (
-          <p>{message.content}</p>
+          <>
+            {message.attachments && message.attachments.length > 0 && (
+              <div className="message-attachments">
+                {message.attachments.filter(a => a.isImage).length > 0 && (
+                  <div className="attachment-images">
+                    {message.attachments.filter(a => a.isImage).map((a, i) => (
+                      <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="attachment-image-link">
+                        <img src={a.url} alt={a.name} className="attachment-image" />
+                      </a>
+                    ))}
+                  </div>
+                )}
+                {message.attachments.filter(a => !a.isImage).length > 0 && (
+                  <div className="attachment-files">
+                    {message.attachments.filter(a => !a.isImage).map((a, i) => (
+                      <span key={i} className="attachment-file-chip">
+                        <Icon name="file" size={12} />
+                        <span>{a.name}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            <p>{message.content}</p>
+          </>
         ) : (
           <>
             {message.content && !isActiveStream && (

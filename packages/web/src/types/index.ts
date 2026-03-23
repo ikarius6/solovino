@@ -13,6 +13,13 @@ export interface Source {
   snippet: string;
 }
 
+export interface Attachment {
+  name: string;
+  type: string;
+  url: string;       // blob URL for local preview
+  isImage: boolean;
+}
+
 export interface Message {
   id: number | string;
   conversation_id: string;
@@ -20,6 +27,7 @@ export interface Message {
   content: string;
   created_at: string;
   sources?: Source[];
+  attachments?: Attachment[];
 }
 
 export type StreamStatus = 'idle' | 'streaming' | 'error';

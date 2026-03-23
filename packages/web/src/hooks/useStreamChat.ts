@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback } from 'react';
 import { sendChatMessage } from '../api/chat';
-import type { Message, StreamStatus } from '../types';
+import type { Message, StreamStatus, Attachment } from '../types';
 
 interface UseStreamChatReturn {
   messages: Message[];
@@ -26,6 +26,16 @@ export function useStreamChat(): UseStreamChatReturn {
   }, []);
 
   const sendMessage = useCallback(async (conversationId: string, content: string, files?: File[]) => {
+    // Build attachment previews from files (blob URLs, client-side only)
+    const attachments: Attachment[] | undefined = files && files.length > 0
+      ? files.map(f => ({
+          name: f.name,
+          type: f.type,
+          url: URL.createObjectURL(f),
+          isImage: f.type.startsWith('image/'),
+        }))
+      : undefined;
+
     // Add user message optimistically
     const userMessage: Message = {
       id: `temp-${Date.now()}`,
@@ -33,6 +43,7 @@ export function useStreamChat(): UseStreamChatReturn {
       role: 'user',
       content,
       created_at: new Date().toISOString(),
+      attachments,
     };
 
     setMessages(prev => [...prev, userMessage]);
