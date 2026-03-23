@@ -410,6 +410,12 @@ npm run test:watch --workspace=packages/server
 npm run test:coverage --workspace=packages/server
 ```
 
+### Testing API Keys
+
+```bash
+node test-keys.mjs
+```
+
 ---
 
 ## Supported File Types
