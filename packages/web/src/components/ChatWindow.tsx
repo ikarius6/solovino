@@ -3,6 +3,7 @@ import { MessageBubble } from './MessageBubble';
 import { ChatInput } from './ChatInput';
 import { Icon } from './Icon';
 import type { Message } from '../types';
+import type { TtsStatus } from '../hooks/useTts';
 
 interface ChatWindowProps {
   messages: Message[];
@@ -12,11 +13,16 @@ interface ChatWindowProps {
   onCancel: () => void;
   onSend: (message: string, files?: File[]) => void;
   onToggleSidebar?: () => void;
+  ttsAvailable?: boolean;
+  ttsStatus?: TtsStatus;
+  activeTtsId?: string | number | null;
+  onTtsSpeak?: (messageId: string | number, text: string) => void;
+  onTtsStop?: () => void;
 }
 
 const SCROLL_THRESHOLD = 150; // px from bottom to consider "near bottom"
 
-export function ChatWindow({ messages, isStreaming, searchStatus, error, onCancel, onSend, onToggleSidebar }: ChatWindowProps) {
+export function ChatWindow({ messages, isStreaming, searchStatus, error, onCancel, onSend, onToggleSidebar, ttsAvailable, ttsStatus, activeTtsId, onTtsSpeak, onTtsStop }: ChatWindowProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const isNearBottomRef = useRef(true);
@@ -67,6 +73,10 @@ export function ChatWindow({ messages, isStreaming, searchStatus, error, onCance
                 message={msg}
                 isStreaming={isStreaming && i === messages.length - 1}
                 searchStatus={isStreaming && i === messages.length - 1 ? searchStatus : null}
+                ttsAvailable={ttsAvailable}
+                ttsStatus={activeTtsId === msg.id ? ttsStatus : undefined}
+                onTtsSpeak={onTtsSpeak}
+                onTtsStop={onTtsStop}
               />
             ))}
             <div ref={messagesEndRef} />

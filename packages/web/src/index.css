@@ -544,10 +544,23 @@ body {
   position: relative;
 }
 
-.copy-message-btn {
+.message-actions {
   position: absolute;
   top: 0;
   right: 0;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+  z-index: 5;
+}
+
+.message-content.assistant:hover .message-actions {
+  opacity: 1;
+}
+
+.copy-message-btn,
+.tts-btn {
   background: var(--bg-tertiary);
   border: 1px solid var(--amber-010);
   border-radius: var(--radius-sm);
@@ -557,18 +570,26 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  opacity: 0;
-  transition: opacity var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
-  z-index: 5;
+  transition: color var(--transition-fast), background var(--transition-fast);
 }
 
-.message-content.assistant:hover .copy-message-btn {
-  opacity: 1;
-}
-
-.copy-message-btn:hover {
+.copy-message-btn:hover,
+.tts-btn:hover {
   color: var(--text-accent);
   background: var(--bg-secondary);
+}
+
+.tts-btn.tts-playing {
+  color: var(--text-accent);
+}
+
+.tts-btn.tts-loading {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
 }
 
 /* Streamdown prose overrides */

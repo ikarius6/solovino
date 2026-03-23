@@ -3,6 +3,7 @@ import { Sidebar } from './components/Sidebar';
 import { ChatWindow } from './components/ChatWindow';
 import { useStreamChat } from './hooks/useStreamChat';
 import { useTheme } from './hooks/useTheme';
+import { useTts } from './hooks/useTts';
 import { fetchConversations, createConversation, fetchMessages, deleteConversation } from './api/chat';
 import type { Conversation } from './types';
 
@@ -17,6 +18,7 @@ export default function App() {
   const toggleSidebar = useCallback(() => setSidebarOpen(prev => !prev), []);
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
   const { messages, status, searchStatus, error, sendMessage, cancelStream, setMessages } = useStreamChat();
+  const { ttsAvailable, ttsStatus, activeTtsId, speak: ttsSpeak, stop: ttsStop } = useTts();
 
   // Load conversations on mount
   useEffect(() => {
@@ -125,6 +127,11 @@ export default function App() {
         onCancel={cancelStream}
         onSend={handleSend}
         onToggleSidebar={toggleSidebar}
+        ttsAvailable={ttsAvailable}
+        ttsStatus={ttsStatus}
+        activeTtsId={activeTtsId}
+        onTtsSpeak={ttsSpeak}
+        onTtsStop={ttsStop}
       />
     </div>
   );

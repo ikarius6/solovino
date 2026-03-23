@@ -3,14 +3,19 @@ import { Streamdown } from 'streamdown';
 import { StatusIndicator } from './StatusIndicator';
 import { Icon } from './Icon';
 import type { Message } from '../types';
+import type { TtsStatus } from '../hooks/useTts';
 
 interface MessageBubbleProps {
   message: Message;
   isStreaming: boolean;
   searchStatus?: string | null;
+  ttsAvailable?: boolean;
+  ttsStatus?: TtsStatus;
+  onTtsSpeak?: (messageId: string | number, text: string) => void;
+  onTtsStop?: () => void;
 }
 
-export function MessageBubble({ message, isStreaming, searchStatus }: MessageBubbleProps) {
+export function MessageBubble({ message, isStreaming, searchStatus, ttsAvailable, ttsStatus, onTtsSpeak, onTtsStop }: MessageBubbleProps) {
   const isUser = message.role === 'user';
   const isActiveStream = isStreaming && !isUser;
   const [copied, setCopied] = useState(false);
@@ -35,13 +40,37 @@ export function MessageBubble({ message, isStreaming, searchStatus }: MessageBub
         ) : (
           <>
             {message.content && !isActiveStream && (
-              <button className="copy-message-btn" onClick={handleCopy} title="Copiar mensaje">
-                {copied ? (
-                  <Icon name="check" size={14} />
-                ) : (
-                  <Icon name="copy" size={14} />
+              <div className="message-actions">
+                {ttsAvailable && onTtsSpeak && (
+                  <button
+                    className={`tts-btn${ttsStatus === 'playing' ? ' tts-playing' : ''}${ttsStatus === 'loading' ? ' tts-loading' : ''}`}
+                    onClick={() => {
+                      if (ttsStatus === 'playing' || ttsStatus === 'loading') {
+                        onTtsStop?.();
+                      } else {
+                        onTtsSpeak(message.id, message.content);
+                      }
+                    }}
+                    title={ttsStatus === 'playing' ? 'Detener audio' : ttsStatus === 'loading' ? 'Cargando...' : 'Leer en voz alta'}
+                    disabled={ttsStatus === 'loading'}
+                  >
+                    {ttsStatus === 'loading' ? (
+                      <Icon name="loader" size={14} />
+                    ) : ttsStatus === 'playing' ? (
+                      <Icon name="square" size={14} />
+                    ) : (
+                      <Icon name="volume-2" size={14} />
+                    )}
+                  </button>
                 )}
-              </button>
+                <button className="copy-message-btn" onClick={handleCopy} title="Copiar mensaje">
+                  {copied ? (
+                    <Icon name="check" size={14} />
+                  ) : (
+                    <Icon name="copy" size={14} />
+                  )}
+                </button>
+              </div>
             )}
             {isActiveStream && !message.content ? (
               <StatusIndicator isStreaming={isStreaming} searchStatus={searchStatus ?? null} />
