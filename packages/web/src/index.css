@@ -539,6 +539,7 @@ body {
   color: var(--text-secondary);
   line-height: 1.7;
   font-weight: 400;
+  white-space: pre-wrap;
 }
 
 .message-content.assistant {
