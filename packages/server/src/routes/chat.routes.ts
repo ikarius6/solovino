@@ -51,16 +51,34 @@ export function createChatRouter(deps: AppDeps): Router {
     },
   });
 
-  // Helper: extract session ID from request header
-  function getSessionId(req: Request): string {
-    return (req.headers['x-session-id'] as string) || '';
+  // Helper: extract and validate session ID (UUID v4 format)
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  function getSessionId(req: Request): string | null {
+    const raw = req.headers['x-session-id'];
+    if (typeof raw !== 'string' || !UUID_RE.test(raw)) return null;
+    return raw;
   }
+
+  // Middleware: reject requests without a valid session ID
+  router.use((req: Request, res: Response, next: NextFunction) => {
+    const sessionId = getSessionId(req);
+    if (!sessionId) {
+      res.status(401).json({
+        error: 'Unauthorized',
+        message: 'A valid X-Session-Id header (UUID) is required',
+        statusCode: 401,
+      });
+      return;
+    }
+    next();
+  });
 
   // ─── POST /api/chat ─────────────────────────────────────────
   // Streams a chat response via Server-Sent Events (supports multipart file uploads)
   router.post('/chat', upload.array('files', 10), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const sessionId = getSessionId(req);
+      const sessionId = getSessionId(req)!;
       const { conversationId, message } = req.body as ChatRequest;
 
       if (!conversationId || !message) {
@@ -74,7 +92,7 @@ export function createChatRouter(deps: AppDeps): Router {
 
       // Verify conversation belongs to this session
       const existing = conversationRepo.getById(conversationId);
-      if (existing && existing.session_id !== sessionId) {
+      if (!existing || existing.session_id !== sessionId) {
         res.status(403).json({
           error: 'Forbidden',
           message: 'This conversation does not belong to your session',
@@ -136,17 +154,15 @@ export function createChatRouter(deps: AppDeps): Router {
   // ─── GET /api/conversations ─────────────────────────────────
   // Lists conversations for the current session
   router.get('/conversations', (req: Request, res: Response) => {
-    const sessionId = getSessionId(req);
-    const conversations = sessionId
-      ? conversationRepo.listBySession(sessionId)
-      : conversationRepo.listAll();
+    const sessionId = getSessionId(req)!;
+    const conversations = conversationRepo.listBySession(sessionId);
     res.json(conversations);
   });
 
   // ─── POST /api/conversations ────────────────────────────────
   // Creates a new conversation tagged with the session
   router.post('/conversations', (req: Request, res: Response) => {
-    const sessionId = getSessionId(req);
+    const sessionId = getSessionId(req)!;
     const { id } = (req.body || {}) as CreateConversationRequest;
     const conversationId = id || uuidv4();
     const conversation = conversationRepo.create(conversationId, sessionId);
@@ -156,11 +172,11 @@ export function createChatRouter(deps: AppDeps): Router {
   // ─── GET /api/conversations/:id/messages ────────────────────
   // Gets message history for a conversation (session-scoped)
   router.get('/conversations/:id/messages', (req: Request, res: Response) => {
-    const sessionId = getSessionId(req);
+    const sessionId = getSessionId(req)!;
     const { id } = req.params;
     const conversation = conversationRepo.getById(id!);
 
-    if (!conversation || (sessionId && conversation.session_id !== sessionId)) {
+    if (!conversation || conversation.session_id !== sessionId) {
       res.status(404).json({
         error: 'Not Found',
         message: `Conversation ${id} not found`,
@@ -176,11 +192,11 @@ export function createChatRouter(deps: AppDeps): Router {
   // ─── DELETE /api/conversations/:id ──────────────────────────
   // Deletes a conversation by ID (session-scoped)
   router.delete('/conversations/:id', (req: Request, res: Response) => {
-    const sessionId = getSessionId(req);
+    const sessionId = getSessionId(req)!;
     const { id } = req.params;
     const conversation = conversationRepo.getById(id!);
 
-    if (!conversation || (sessionId && conversation.session_id !== sessionId)) {
+    if (!conversation || conversation.session_id !== sessionId) {
       res.status(404).json({
         error: 'Not Found',
         message: `Conversation ${id} not found`,
