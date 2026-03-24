@@ -1,6 +1,6 @@
-# 🐕 Solovino
+# 🐕 Solovino by Mr Jack
 
-A high-traffic AI chatbot powered by **Groq LLMs** with real-time streaming, SQLite long-term memory, automatic context compaction, web search, file uploads, and a React frontend with live markdown rendering.
+A high-traffic AI chatbot powered by **Groq LLMs** with real-time streaming, SQLite long-term memory, automatic context compaction, web search, file uploads, and a React frontend with live markdown rendering and apikey rotation.
 
 ---
 
@@ -10,12 +10,12 @@ A high-traffic AI chatbot powered by **Groq LLMs** with real-time streaming, SQL
 - **Long-term memory** — SQLite stores conversation history; automatic summarization compacts context when it exceeds the token threshold
 - **API key rotation** — Multiple Groq keys rotate with cooldown on 429 rate limits for high availability
 - **Web search** — Tool-calling with Serper (primary) and Tavily (fallback) APIs; results enriched via `crawl4ai`
-- **File uploads** — Supports code, text, PDF, DOCX, and images (vision) up to 10 files per message
+- **File uploads** — Supports code, text, PDF, DOCX, and images (vision) up to 5 files per message
 - **Auto-generated titles** — Conversations get short titles from the first message
 - **Session-based isolation** — Each browser tab gets a UUID session; conversations are scoped to sessions
 - **Dark/light theme** — Desert Stray design system with IBM Plex typography
 - **Live markdown** — [streamdown](https://www.npmjs.com/package/streamdown) renders streaming markdown without broken syntax artifacts
-
+- **Text to speech** — Converts the response to speech using the browser's speech synthesis API
 ---
 
 ## Tech Stack
@@ -103,7 +103,7 @@ solovino/
 |-------------|-----------------|-------|
 | **Node.js** | `>= 20.12.0` | Uses `process.loadEnvFile()` (no dotenv needed) |
 | **npm** | `>= 9.0.0` | Workspace support required |
-| **Python** | `>= 3.10` | Only needed for web search (`crawl4ai`) |
+| **Python** | `>= 3.10` | Only needed for web search (`crawl4ai`) - Optional |
 | **Groq API key(s)** | — | At least 1 key; 2–3 recommended for rotation |
 
 ### Optional API keys
