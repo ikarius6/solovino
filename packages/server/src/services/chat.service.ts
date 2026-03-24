@@ -347,6 +347,7 @@ export class ChatService {
               `Mensajes recientes:\n${historyText}`,
           },
         ],
+        max_tokens: 6554,
       });
 
       const newSummary = completion.choices[0]?.message?.content || oldSummary;
