@@ -115,6 +115,10 @@ solovino/
 
 > Web search is **fully optional**. Without these keys, the chatbot works normally but cannot look up real-time information.
 
+## Architecture
+
+For detailed architecture information, see [architecture.md](./architecture.md).
+
 ---
 
 ## Local Development
