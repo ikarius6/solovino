@@ -4,6 +4,12 @@ export interface SSEChunk {
   content: string;
 }
 
+export interface GroqModel {
+  id: string;
+  owned_by: string;
+  context_window: number;
+}
+
 // ─── Session Management ────────────────────────────────────────
 const SESSION_KEY = 'solovino_session_id';
 
@@ -70,6 +76,7 @@ export async function sendChatMessage(
   message: string,
   signal?: AbortSignal,
   files?: File[],
+  model?: string,
 ): Promise<ReadableStreamDefaultReader<Uint8Array>> {
   let headers: Record<string, string>;
   let body: BodyInit;
@@ -80,13 +87,14 @@ export async function sendChatMessage(
     const formData = new FormData();
     formData.append('conversationId', conversationId);
     formData.append('message', message);
+    if (model) formData.append('model', model);
     for (const file of files) {
       formData.append('files', file);
     }
     body = formData;
   } else {
     headers = sessionHeaders();
-    body = JSON.stringify({ conversationId, message });
+    body = JSON.stringify({ conversationId, message, model });
   }
 
   const response = await fetch('/api/chat', {
@@ -152,4 +160,11 @@ export async function checkHealth(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/**
+ * Fetches available Groq models.
+ */
+export async function fetchModels(): Promise<{ models: GroqModel[]; default: string }> {
+  return apiFetch<{ models: GroqModel[]; default: string }>('/api/models');
 }

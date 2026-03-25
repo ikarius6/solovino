@@ -4,6 +4,7 @@ import { ChatInput } from './ChatInput';
 import { Icon } from './Icon';
 import type { Message } from '../types';
 import type { TtsStatus } from '../hooks/useTts';
+import type { GroqModel } from '../api/chat';
 
 interface ChatWindowProps {
   messages: Message[];
@@ -18,11 +19,14 @@ interface ChatWindowProps {
   activeTtsId?: string | number | null;
   onTtsSpeak?: (messageId: string | number, text: string) => void;
   onTtsStop?: () => void;
+  models?: GroqModel[];
+  selectedModel?: string;
+  onModelChange?: (model: string) => void;
 }
 
 const SCROLL_THRESHOLD = 150; // px from bottom to consider "near bottom"
 
-export function ChatWindow({ messages, isStreaming, searchStatus, error, onCancel, onSend, onToggleSidebar, ttsAvailable, ttsStatus, activeTtsId, onTtsSpeak, onTtsStop }: ChatWindowProps) {
+export function ChatWindow({ messages, isStreaming, searchStatus, error, onCancel, onSend, onToggleSidebar, ttsAvailable, ttsStatus, activeTtsId, onTtsSpeak, onTtsStop, models, selectedModel, onModelChange }: ChatWindowProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const isNearBottomRef = useRef(true);
@@ -91,7 +95,7 @@ export function ChatWindow({ messages, isStreaming, searchStatus, error, onCance
         </div>
       )}
 
-      <ChatInput onSend={onSend} onCancel={onCancel} disabled={isStreaming} isStreaming={isStreaming} />
+      <ChatInput onSend={onSend} onCancel={onCancel} disabled={isStreaming} isStreaming={isStreaming} models={models} selectedModel={selectedModel} onModelChange={onModelChange} />
     </main>
   );
 }

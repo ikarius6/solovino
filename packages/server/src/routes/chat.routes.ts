@@ -6,6 +6,7 @@ import { v4 as uuidv4 } from 'uuid';
 import multer from 'multer';
 import type { AppDeps } from '../container.js';
 import type { ChatRequest, CreateConversationRequest } from '../types/index.js';
+import { config } from '../config.js';
 
 export function createChatRouter(deps: AppDeps): Router {
   const router = Router();
@@ -79,7 +80,7 @@ export function createChatRouter(deps: AppDeps): Router {
   router.post('/chat', upload.array('files', 10), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const sessionId = getSessionId(req)!;
-      const { conversationId, message } = req.body as ChatRequest;
+      const { conversationId, message, model } = req.body as ChatRequest;
 
       if (!conversationId || !message) {
         res.status(400).json({
@@ -115,7 +116,7 @@ export function createChatRouter(deps: AppDeps): Router {
       res.flushHeaders();
 
       // Stream chunks as SSE events
-      const stream = chatService.streamChat(conversationId, message, processedFiles);
+      const stream = chatService.streamChat(conversationId, message, processedFiles, model);
 
       for await (const chunk of stream) {
         // Detect status events (e.g. "Buscando en internet...")
@@ -148,6 +149,38 @@ export function createChatRouter(deps: AppDeps): Router {
         res.write('data: [DONE]\n\n');
         res.end();
       }
+    }
+  });
+
+  // ─── GET /api/models ───────────────────────────────────────
+  // Proxies the Groq models list API and returns available models
+  router.get('/models', async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const apiKey = config.groqApiKeys[0];
+      const response = await fetch('https://api.groq.com/openai/v1/models', {
+        headers: { 'Authorization': `Bearer ${apiKey}` },
+      });
+
+      if (!response.ok) {
+        res.status(response.status).json({ error: 'Failed to fetch models from Groq' });
+        return;
+      }
+
+      const data = await response.json() as { data: Array<{ id: string; owned_by: string; active: boolean; context_window: number }> };
+
+      // Filter to chat models only and sort alphabetically
+      const models = (data.data || [])
+        .filter((m: any) => m.active !== false && m.context_window >= 131072)
+        .map((m: any) => ({
+          id: m.id,
+          owned_by: m.owned_by,
+          context_window: m.context_window,
+        }))
+        .sort((a: any, b: any) => a.id.localeCompare(b.id));
+
+      res.json({ models, default: config.chatModel });
+    } catch (error) {
+      next(error);
     }
   });
 

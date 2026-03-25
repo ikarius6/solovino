@@ -31,7 +31,7 @@ export class ChatService {
    * Handles context compaction when token threshold is exceeded.
    * Returns an async iterable of string chunks.
    */
-  async *streamChat(conversationId: string, userMessage: string, files?: ProcessedFile[]): AsyncGenerator<string> {
+  async *streamChat(conversationId: string, userMessage: string, files?: ProcessedFile[], modelOverride?: string): AsyncGenerator<string> {
     // 1. Ensure conversation exists
     let conversation = this.conversationRepo.getById(conversationId);
     if (!conversation) {
@@ -149,7 +149,7 @@ export class ChatService {
 
     // 8. If no tools available, stream directly without the non-streaming decision step
     if (!this.webSearch.isAvailable) {
-      yield* this.streamFinalResponse(conversationId, promptMessages, messages, undefined, baseTokens);
+      yield* this.streamFinalResponse(conversationId, promptMessages, messages, undefined, baseTokens, modelOverride);
       return;
     }
 
@@ -157,7 +157,7 @@ export class ChatService {
     const collectedSources: SearchResult[] = [];
 
     for (let toolRound = 0; toolRound < MAX_TOOL_ROUNDS; toolRound++) {
-      const completion = await this.callGroq(promptMessages);
+      const completion = await this.callGroq(promptMessages, modelOverride);
 
       const choice = completion.choices[0];
       if (!choice) throw new Error('No completion choice returned');
@@ -196,7 +196,7 @@ export class ChatService {
       }
 
       // No tool calls — stream the final response and save it
-      yield* this.streamFinalResponse(conversationId, promptMessages, messages, collectedSources, baseTokens);
+      yield* this.streamFinalResponse(conversationId, promptMessages, messages, collectedSources, baseTokens, modelOverride);
       if (collectedSources.length > 0) {
         yield JSON.stringify({ type: 'sources', sources: collectedSources });
       }
@@ -204,7 +204,7 @@ export class ChatService {
     }
 
     // Fallback: if we exhausted tool rounds, stream without tools
-    yield* this.streamFinalResponse(conversationId, promptMessages, messages, collectedSources, baseTokens);
+    yield* this.streamFinalResponse(conversationId, promptMessages, messages, collectedSources, baseTokens, modelOverride);
     if (collectedSources.length > 0) {
       yield JSON.stringify({ type: 'sources', sources: collectedSources });
     }
@@ -216,13 +216,14 @@ export class ChatService {
    */
   private async callGroq(
     messages: GroqMessage[],
+    modelOverride?: string,
   ): Promise<Groq.Chat.ChatCompletion> {
     for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
       const { client, key } = this.keyManager.getNextClient();
 
       try {
         const params: ChatCompletionCreateParamsNonStreaming = {
-          model: config.chatModel,
+          model: modelOverride || config.chatModel,
           messages,
           stream: false,
         };
@@ -243,7 +244,7 @@ export class ChatService {
           console.warn(`[ChatService] Tool use failed on attempt ${attempt + 1}, retrying without tools`);
           try {
             return await client.chat.completions.create({
-              model: config.chatModel,
+              model: modelOverride || config.chatModel,
               messages,
               stream: false,
             });
@@ -271,6 +272,7 @@ export class ChatService {
     historyMessages: Message[],
     sources?: SearchResult[],
     precomputedTokens?: number,
+    modelOverride?: string,
   ): AsyncGenerator<string> {
     let fullResponse = '';
 
@@ -279,7 +281,7 @@ export class ChatService {
 
       try {
         const stream = await client.chat.completions.create({
-          model: config.chatModel,
+          model: modelOverride || config.chatModel,
           messages: promptMessages,
           stream: true,
         });

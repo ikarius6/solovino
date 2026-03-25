@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { Icon } from './Icon';
+import type { GroqModel } from '../api/chat';
 
 const ALLOWED_EXTENSIONS = [
   '.ts', '.tsx', '.js', '.jsx', '.py', '.txt', '.md',
@@ -18,19 +19,41 @@ const MAX_FILES = 10;
 const MAX_FILE_SIZE_TEXT = 512 * 1024;   // 500 KB for text/docs
 const MAX_FILE_SIZE_IMAGE = 5 * 1024 * 1024; // 5 MB for images
 
+function formatModelName(id: string): string {
+  // "meta-llama/llama-4-scout-17b-16e-instruct" → "Llama 4 Scout"
+  // "deepseek-r1-distill-llama-70b" → "DeepSeek R1 70B"
+  const name = id.includes('/') ? id.split('/').pop()! : id;
+  return name
+    .replace(/-instruct$/, '')
+    .replace(/-preview$/, '')
+    .split('-')
+    .filter(p => !/^\d+e$/.test(p)) // remove "16e" style parts
+    .map(p => {
+      if (/^\d+b$/i.test(p)) return p.toUpperCase(); // "70b" → "70B"
+      if (/^\d/.test(p)) return p; // keep numbers as-is
+      return p.charAt(0).toUpperCase() + p.slice(1); // capitalize first letter
+    })
+    .join(' ');
+}
+
 interface ChatInputProps {
   onSend: (message: string, files?: File[]) => void;
   onCancel?: () => void;
   disabled: boolean;
   isStreaming?: boolean;
+  models?: GroqModel[];
+  selectedModel?: string;
+  onModelChange?: (model: string) => void;
 }
 
-export function ChatInput({ onSend, onCancel, disabled, isStreaming }: ChatInputProps) {
+export function ChatInput({ onSend, onCancel, disabled, isStreaming, models, selectedModel, onModelChange }: ChatInputProps) {
   const [input, setInput] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [dragOver, setDragOver] = useState(false);
+  const [modelPickerOpen, setModelPickerOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const modelPickerRef = useRef<HTMLDivElement>(null);
 
   const addFiles = useCallback((newFiles: FileList | File[]) => {
     const incoming = Array.from(newFiles).filter(f => {
@@ -52,6 +75,18 @@ export function ChatInput({ onSend, onCancel, disabled, isStreaming }: ChatInput
       textareaRef.current.focus();
     }
   }, [disabled, isStreaming]);
+
+  // Close model picker on outside click
+  useEffect(() => {
+    if (!modelPickerOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (modelPickerRef.current && !modelPickerRef.current.contains(e.target as Node)) {
+        setModelPickerOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [modelPickerOpen]);
 
   const removeFile = useCallback((index: number) => {
     setFiles(prev => prev.filter((_, i) => i !== index));
@@ -135,6 +170,11 @@ export function ChatInput({ onSend, onCancel, disabled, isStreaming }: ChatInput
     }
   }, [addFiles]);
 
+  const handleModelSelect = useCallback((modelId: string) => {
+    onModelChange?.(modelId);
+    setModelPickerOpen(false);
+  }, [onModelChange]);
+
   return (
     <div
       className={`input-area ${dragOver ? 'drag-over' : ''}`}
@@ -170,15 +210,6 @@ export function ChatInput({ onSend, onCancel, disabled, isStreaming }: ChatInput
           className="file-input-hidden"
           tabIndex={-1}
         />
-        <button
-          className="attach-btn"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={disabled}
-          title="Adjuntar archivos"
-          type="button"
-        >
-          <Icon name="paperclip" size={18} />
-        </button>
         <textarea
           ref={textareaRef}
           className="chat-input"
@@ -191,26 +222,73 @@ export function ChatInput({ onSend, onCancel, disabled, isStreaming }: ChatInput
           rows={1}
           id="chat-input"
         />
-        {isStreaming && onCancel ? (
-          <button
-            className="cancel-btn"
-            onClick={onCancel}
-            title="Detener generación"
-            type="button"
-          >
-            <Icon name="square" size={18} />
-          </button>
-        ) : (
-          <button
-            className="send-btn"
-            onClick={handleSend}
-            disabled={disabled || !input.trim()}
-            title="Enviar mensaje"
-            id="send-button"
-          >
-            <Icon name="send" size={18} />
-          </button>
-        )}
+        <div className="input-toolbar">
+          <div className="input-toolbar-left">
+            <button
+              className="attach-btn"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={disabled}
+              title="Adjuntar archivos"
+              type="button"
+            >
+              <Icon name="plus" size={18} />
+            </button>
+          </div>
+          <div className="input-toolbar-right">
+            {models && models.length > 0 && (
+              <div className="model-picker" ref={modelPickerRef}>
+                <button
+                  className="model-picker-trigger"
+                  onClick={() => setModelPickerOpen(prev => !prev)}
+                  disabled={disabled}
+                  type="button"
+                  title={selectedModel || ''}
+                >
+                  <span className="model-picker-name">
+                    {selectedModel ? formatModelName(selectedModel) : 'Modelo'}
+                  </span>
+                  <Icon name="chevron-down" size={14} className={`model-picker-chevron ${modelPickerOpen ? 'open' : ''}`} />
+                </button>
+                {modelPickerOpen && (
+                  <div className="model-picker-dropdown">
+                    {models.map((m) => (
+                      <button
+                        key={m.id}
+                        className={`model-picker-option ${m.id === selectedModel ? 'active' : ''}`}
+                        onClick={() => handleModelSelect(m.id)}
+                        type="button"
+                      >
+                        <span className="model-picker-option-name">{formatModelName(m.id)}</span>
+                        <span className="model-picker-option-id">{m.id}</span>
+                        {m.id === selectedModel && <Icon name="check" size={14} className="model-picker-option-check" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {isStreaming && onCancel ? (
+              <button
+                className="cancel-btn"
+                onClick={onCancel}
+                title="Detener generación"
+                type="button"
+              >
+                <Icon name="square" size={18} />
+              </button>
+            ) : (
+              <button
+                className="send-btn"
+                onClick={handleSend}
+                disabled={disabled || !input.trim()}
+                title="Enviar mensaje"
+                id="send-button"
+              >
+                <Icon name="send" size={18} />
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

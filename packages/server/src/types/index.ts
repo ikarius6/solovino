@@ -22,6 +22,7 @@ export interface Message {
 export interface ChatRequest {
   conversationId: string;
   message: string;
+  model?: string;
 }
 
 export interface CreateConversationRequest {

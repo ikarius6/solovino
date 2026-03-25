@@ -4,8 +4,9 @@ import { ChatWindow } from './components/ChatWindow';
 import { useStreamChat } from './hooks/useStreamChat';
 import { useTheme } from './hooks/useTheme';
 import { useTts } from './hooks/useTts';
-import { fetchConversations, createConversation, fetchMessages, deleteConversation } from './api/chat';
+import { fetchConversations, createConversation, fetchMessages, deleteConversation, fetchModels } from './api/chat';
 import type { Conversation } from './types';
+import type { GroqModel } from './api/chat';
 
 export default function App() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -13,6 +14,8 @@ export default function App() {
   const [isCreatingChat, setIsCreatingChat] = useState(false);
   const [deletingChatId, setDeletingChatId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [models, setModels] = useState<GroqModel[]>([]);
+  const [selectedModel, setSelectedModel] = useState<string>('');
 
   const { theme, toggleTheme } = useTheme();
   const toggleSidebar = useCallback(() => setSidebarOpen(prev => !prev), []);
@@ -24,6 +27,16 @@ export default function App() {
   useEffect(() => {
     fetchConversations()
       .then(setConversations)
+      .catch(console.error);
+  }, []);
+
+  // Load available models on mount
+  useEffect(() => {
+    fetchModels()
+      .then(data => {
+        setModels(data.models);
+        setSelectedModel(data.default);
+      })
       .catch(console.error);
   }, []);
 
@@ -74,13 +87,13 @@ export default function App() {
       }
     }
 
-    await sendMessage(conversationId!, content, files);
+    await sendMessage(conversationId!, content, files, selectedModel || undefined);
 
     // Refresh conversation list to update timestamps
     fetchConversations()
       .then(setConversations)
       .catch(console.error);
-  }, [sendMessage]);
+  }, [sendMessage, selectedModel]);
 
   const handleSelectConversation = useCallback((id: string) => {
     setActiveConversationId(id);
@@ -132,6 +145,9 @@ export default function App() {
         activeTtsId={activeTtsId}
         onTtsSpeak={ttsSpeak}
         onTtsStop={ttsStop}
+        models={models}
+        selectedModel={selectedModel}
+        onModelChange={setSelectedModel}
       />
     </div>
   );

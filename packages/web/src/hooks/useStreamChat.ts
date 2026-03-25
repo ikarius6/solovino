@@ -7,7 +7,7 @@ interface UseStreamChatReturn {
   status: StreamStatus;
   searchStatus: string | null;
   error: string | null;
-  sendMessage: (conversationId: string, content: string, files?: File[]) => Promise<void>;
+  sendMessage: (conversationId: string, content: string, files?: File[], model?: string) => Promise<void>;
   cancelStream: () => void;
   setMessages: React.Dispatch<React.SetStateAction<Message[]>>;
 }
@@ -25,7 +25,7 @@ export function useStreamChat(): UseStreamChatReturn {
     setStatus('idle');
   }, []);
 
-  const sendMessage = useCallback(async (conversationId: string, content: string, files?: File[]) => {
+  const sendMessage = useCallback(async (conversationId: string, content: string, files?: File[], model?: string) => {
     // Build attachment previews from files (blob URLs, client-side only)
     const attachments: Attachment[] | undefined = files && files.length > 0
       ? files.map(f => ({
@@ -68,7 +68,7 @@ export function useStreamChat(): UseStreamChatReturn {
     abortRef.current = controller;
 
     try {
-      const reader = await sendChatMessage(conversationId, content, controller.signal, files);
+      const reader = await sendChatMessage(conversationId, content, controller.signal, files, model);
       const decoder = new TextDecoder();
       let buffer = '';
 
