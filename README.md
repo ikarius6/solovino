@@ -2,6 +2,9 @@
 
 A high-traffic AI chatbot powered by **Groq LLMs** with real-time streaming, SQLite long-term memory, automatic context compaction, web search, file uploads, and a React frontend with live markdown rendering and apikey rotation.
 
+Screen
+![Screen](demo.webp)
+
 ---
 
 ## Features
